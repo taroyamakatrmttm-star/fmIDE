@@ -323,6 +323,33 @@ test('the layout keeps the chart: Export Mapping and Import Mapping give the sam
   expect(cells(again.wb.Sheets.Dashboard)).toEqual(cells(first.wb.Sheets.Dashboard));
 });
 
+// The reader below takes a recalculated workbook's numbers through exceljs, which drops a
+// formula's saved result from cell.value when it is 0 (O20, a filler of 0, read as nothing).
+test('reading a recalculated workbook keeps a formula\'s saved 0, false and empty text', async () => {
+  const ExcelJS = require('exceljs'), JSZip = require('jszip');
+  const book = new ExcelJS.Workbook();
+  const ws = book.addWorksheet('S');
+  ws.getCell('A1').value = { formula: '1-1', result: 7 };
+  ws.getCell('A2').value = { formula: '1=2', result: true };
+  ws.getCell('A3').value = { formula: '""&""', result: 'x' };
+  ws.getCell('A4').value = { formula: '2+3', result: 5 };
+  // Write the results a calculator would save: <v>0</v>, a false and an empty text.
+  const zip = await JSZip.loadAsync(await book.xlsx.writeBuffer());
+  const part = 'xl/worksheets/sheet1.xml';
+  let xml = await zip.file(part).async('string');
+  xml = xml.replace(/(<c r="A1"[^>]*>.*?<v>)7(<\/v>)/, '$10$2')
+    .replace(/(<c r="A2"[^>]*>.*?<v>)1(<\/v>)/, '$10$2')
+    .replace(/(<c r="A3"[^>]*>.*?<v>)x(<\/v>)/, '$1$2');
+  expect((xml.match(/<v>0<\/v>/g) || []).length).toBe(2);
+  zip.file(part, xml);
+  const back = (await X.readBack(await zip.generateAsync({ type: 'nodebuffer' }))).getWorksheet('S');
+  expect(back.getCell('A1').value.result).toBeUndefined(); // exceljs's own cell.value drops it
+  expect(cellValue(back.getCell('A1'))).toBe(0);
+  expect(cellValue(back.getCell('A2'))).toBe(false);
+  expect(cellValue(back.getCell('A4'))).toBe(5);
+  expect([undefined, '']).toContain(cellValue(back.getCell('A3'))); // an empty <v></v> holds no text to read
+});
+
 test('LibreOffice recalculates the Dashboard to the same numbers', async ({ page, context }, testInfo) => {
   requireSoffice(test);
   testInfo.setTimeout(240_000);
