@@ -44,6 +44,7 @@
     "deploy": "node tools/build.js --site site --require-library && npx --yes wrangler@4 pages deploy site --project-name=fmide --branch=main",
     "test:videos": "playwright test tests/35-video-scripts.spec.js",
     "test:ad": "playwright test tests/101-ad-video.spec.js",
+    "test:course": "playwright test tests/102-course.spec.js",
     "test:module-layouts": "playwright test tests/36-module-layouts.spec.js",
     "test:template-attachments": "playwright test tests/37-template-attachments.spec.js",
     "test:template-layouts": "playwright test tests/38-template-layouts-excel.spec.js",
@@ -73,6 +74,7 @@
     "video-scripts": "node tools/video-scripts.js",
     "record-tutorials": "node tools/record-tutorials.js",
     "record-ad": "node tools/record-ad.js",
+    "record-course": "node tools/record-course.js",
     "make-viewers": "node tools/make-viewers.js"
   },
   "devDependencies": {

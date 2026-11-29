@@ -22,118 +22,8 @@ const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const B = require('./ad-storyboard.js');
-const { recordPace, POINTER } = require('./record-tutorials.js');
-
-const ROOT = path.join(__dirname, '..');
-const APPS = path.join(ROOT, 'apps');
-const ORIGIN = 'http://local.test/';
-const FILM = B.FILM;
-const FPS = 30;
-
-// The pointer for a page with the viewer in a frame: drawn once, on the top page, and moved by
-// the frame's own mouse events too (the frame is the same site's).
-const FRAMED_POINTER = `(() => {
-  if(window.top === window){ ${POINTER} return; }
-  window.addEventListener('mousemove', (e) => {
-    try{
-      const p = parent.document.getElementById('__recordPointer');
-      const r = window.frameElement.getBoundingClientRect();
-      if(p){ p.style.left = (r.left + e.clientX) + 'px'; p.style.top = (r.top + e.clientY) + 'px'; }
-    }catch(err){}
-  }, true);
-  const press = (down) => () => { try{ const p = parent.document.getElementById('__recordPointer'); if(p) p.style.transform = down ? 'scale(.8)' : ''; }catch(err){} };
-  window.addEventListener('mousedown', press(true), true);
-  window.addEventListener('mouseup', press(false), true);
-})();`;
-
-function needFfmpeg(){
-  const r = spawnSync('ffmpeg', ['-hide_banner', '-version'], { encoding: 'utf8' });
-  if(r.error || r.status !== 0) throw new Error('record-ad: ffmpeg is needed to join the clips (https://ffmpeg.org; on a Mac: brew install ffmpeg). Nothing was written.');
-}
-function ffmpeg(args){
-  const r = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y'].concat(args), { encoding: 'utf8' });
-  if(r.status !== 0) throw new Error('record-ad: ffmpeg failed: ' + (r.stderr || r.error));
-}
-
-// A browser context that films its pages, serves the apps (and the given extra pages) and
-// refuses everything else. Each page is filmed from when it opens by the browser's own
-// screencast (the DevTools protocol), whose frames are the page's real pixels (1920 × 1080):
-// Playwright's own video records a page at its CSS size, so a 1.875× page would be soft.
-// Every frame is kept as a picture with the time it came; a page sends one when it changes.
-async function filmingContext(browser, tmp, extra = {}, pointer = POINTER, size = B.APP_SIZE){
-  const context = await browser.newContext({ viewport: size, deviceScaleFactor: FILM.width / size.width, acceptDownloads: true });
-  const blocked = [];
-  await context.route('**/*', (route) => {
-    const url = route.request().url();
-    const name = url.startsWith(ORIGIN) ? decodeURIComponent(url.slice(ORIGIN.length).split(/[?#]/)[0]) : null;
-    if(name && Object.prototype.hasOwnProperty.call(extra, name)) return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: extra[name] });
-    if(name === 'fmIDE.html' || name === 'ExcelExporter.html' || name === 'fmGraph.html'){
-      return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: fs.readFileSync(path.join(APPS, name)) });
-    }
-    blocked.push(url);
-    return route.abort('blockedbyclient');
-  });
-  if(pointer) await context.addInitScript(pointer);
-  await context.addInitScript(B.CAPTION_SCRIPT);
-  const films = new Map();
-  context.on('page', (p) => films.set(p, startFilm(context, p, tmp)));
-  return { context, blocked, filmOf: (p) => films.get(p) };
-}
-async function startFilm(context, page, tmp){
-  const dir = fs.mkdtempSync(path.join(tmp, 'film-'));
-  const frames = [];
-  const session = await context.newCDPSession(page);
-  session.on('Page.screencastFrame', ({ data, sessionId }) => {
-    const file = path.join(dir, String(frames.length).padStart(6, '0') + '.jpg');
-    fs.writeFileSync(file, Buffer.from(data, 'base64'));
-    frames.push({ file, at: Date.now() });
-    session.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
-  });
-  await session.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: FILM.width, maxHeight: FILM.height, everyNthFrame: 1 });
-  return { frames };
-}
-
-// Films one segment on a page: its captions at their times, `act` done, then held to its length.
-// Notes when it began (the clock's time). An `act` longer than the segment stops the recording:
-// the storyboard's times are then too short for what the apps take.
-async function segment(cut, page, seg, filmOf, act){
-  const caps = (seg.captions || []).slice();
-  const say = (text) => page.evaluate(([t, place]) => window.__adCaption && window.__adCaption(t, place), [text, seg.captionAt || 'bottom']).catch(() => {});
-  if(caps.length && caps[0].at === 0) await say(caps.shift().text); else await say('');
-  await page.waitForTimeout(60);              // the caption drawn before the segment begins
-  const start = Date.now();
-  const timers = caps.map(c => setTimeout(() => say(c.text), c.at * 1000));
-  try{
-    if(act) await act();
-  } finally { timers.forEach(clearTimeout); }
-  const used = Date.now() - start;
-  if(process.env.AD_MEASURE) console.log('  ' + seg.id + ': ' + (used / 1000).toFixed(2) + ' s of ' + seg.seconds);
-  else if(used > seg.seconds * 1000 + 150) throw new Error('record-ad: "' + seg.id + '" took ' + (used / 1000).toFixed(2) + ' s, more than its ' + seg.seconds + ' s');
-  await page.waitForTimeout(Math.max(0, start + seg.seconds * 1000 - Date.now()) + 100);
-  cut[seg.id] = { film: await filmOf(page), at: start, seconds: seg.seconds };
-}
-
-// One segment's clip: the frames shown from its start for its length, each held until the next
-// came (a page sends a frame only when it changes), at FPS frames a second, 1920 × 1080.
-function writeClip(c, file, listFile){
-  const end = c.at + c.seconds * 1000;
-  const frames = c.film.frames;
-  let first = 0;
-  frames.forEach((f, i) => { if(f.at <= c.at) first = i; });
-  const shown = frames.slice(first).filter((f, i) => i === 0 || f.at < end);
-  if(!shown.length) throw new Error('record-ad: nothing was filmed for a segment');
-  const lines = [];
-  shown.forEach((f, i) => {
-    const from = Math.max(f.at, c.at);
-    const to = i + 1 < shown.length ? shown[i + 1].at : end;
-    lines.push("file '" + f.file.replace(/'/g, "'\\''") + "'", 'duration ' + Math.max(0.001, (to - from) / 1000).toFixed(3));
-  });
-  lines.push("file '" + shown[shown.length - 1].file.replace(/'/g, "'\\''") + "'");   // the concat reader's last entry
-  fs.writeFileSync(listFile, lines.join('\n') + '\n');
-  ffmpeg(['-f', 'concat', '-safe', '0', '-i', listFile,
-    '-vf', 'fps=' + FPS + ',scale=' + FILM.width + ':' + FILM.height + ':flags=lanczos,setsar=1,tpad=stop_mode=clone:stop_duration=3,format=yuv420p',
-    '-t', String(c.seconds), '-an', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', file]);
-}
+const { recordPace } = require('./record-tutorials.js');
+const { ROOT, ORIGIN, FILM, FPS, FRAMED_POINTER, needFfmpeg, ffmpeg, filmingContext, segment, writeClip, dragSlider } = require('./film.js');
 
 const SEG = Object.fromEntries(B.SEGMENTS.map(s => [s.id, s]));
 
@@ -252,31 +142,6 @@ async function filmApps(browser, tmp, cut){
   }
   if(blocked.length) throw new Error('record-ad: an app tried to reach the network: ' + blocked.join(', '));
   return got;
-}
-
-// Drags a slider to a value, the way a hand would: the range input of fmGraph's open slider, or
-// the shared phone slider's thumb (the viewer's rows; it moves by as much as the hand does).
-// `span` is the slider's { min, max }, from the app.
-async function dragSlider(page, widget, span, to, P){
-  const range = widget.locator('input[type="range"]');
-  const native = await range.count() > 0;
-  const rail = native ? range.first() : widget.locator('.ps-rail').first();
-  await rail.scrollIntoViewIfNeeded();
-  const box = await rail.boundingBox();
-  const edge = native ? 8 : 0;                      // a range input's thumb stops half a thumb from its ends
-  const xOf = (v) => box.x + edge + (box.width - 2 * edge) * (v - span.min) / (span.max - span.min);
-  const y = box.y + box.height / 2;
-  let from;
-  if(native) from = xOf(await range.first().evaluate(el => +el.value));
-  else { const t = await widget.locator('.ps-thumb').first().boundingBox(); from = t.x + t.width / 2; }
-  const by = (to - span.min) / (span.max - span.min) * (box.width - 2 * edge) + box.x + edge - from - (native ? 0 : 0);
-  await P.glide(page, { x: from, y });
-  await page.waitForTimeout(200);
-  await page.mouse.down();
-  await page.mouse.move(from + by, y, { steps: 40 });
-  await page.waitForTimeout(150);
-  await page.mouse.up();
-  P.glide(page, { x: from + by, y });
 }
 
 // The viewer on a phone held sideways: a slider, then its Logic.

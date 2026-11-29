@@ -44,3 +44,5 @@ Built on 29 November 2026 in one branch. Filmed in the cloud session: 60.0 s, bo
 
 - ExcelExporter's year headers start from its own Settings value (2027 by default), not fmIDE's period names: a model with periods 2026–2029 gets 2027–2030 in Excel. The advert names its years 2027–2030 so they agree.
 - The showcase viewer on a phone held sideways (844 × 390): the "Made with fmIDE" mark sits over the ▶ Play button.
+
+Since the video course (`docs/course-brief.md`, 29 November 2026), the filming engine is shared: `tools/film.js` (the browser, the screencast, segments, clips, joining, the vertical cut) and `tools/film-pages.js` (the cards and the overlay); `tools/record-ad.js` keeps the advert's own scenes.

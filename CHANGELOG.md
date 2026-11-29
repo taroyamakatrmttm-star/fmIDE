@@ -2,6 +2,12 @@
 
 Notable changes before this repository existed (recorded from the development history). From here on, Git keeps the detail.
 
+## The video course: section A (phase 1)
+- `npm run record-course` films a course of short videos from the real apps, made like the advert: a hook, the title, the apps at a person's pace with big captions, a ring round what is pressed and the keys as keycaps, then "You just saw" and "Next". Section A, *Start here*, is 11 episodes of about a minute: the four apps, the ribbon and tips, the Command Launcher, Help, documents, your settings, the first model, periods and period shifts. The other sections follow, one phase each (`docs/course-brief.md`).
+- Every episode has the same parts and settings, so `npm run record-course -- --join A01-A11` joins episodes into one longer film with chapters, without filming again.
+- The advert's filming engine is now shared (`tools/film.js`, its pages `tools/film-pages.js`); the advert films as before.
+- Tests: group 102 (new); group 101 ran unchanged. Branch `claude/peaceful-johnson-ep23vp`.
+
 ## A one-minute advert, filmed from the apps
 - `npm run record-ad` (`tools/record-ad.js`) films a 60-second advert from the real apps, as the tutorial videos are filmed: fmIDE builds a small model while the pointer moves, ExcelExporter writes its workbook (shown as a card drawn from the workbook's own cells and formulas), fmGraph's sliders move the bars, the showcase viewer runs on a phone held sideways — between animated title cards. No voice: the words are on screen. Writes `videos/ad/fmIDE-ad.mp4` (1920 × 1080), `fmIDE-ad-vertical.mp4` (1080 × 1920), the captions as `.srt` and the storyboard; `--music FILE` adds a track. Needs ffmpeg. The apps are not changed.
 - The storyboard — every segment, its length and its words — is data in `tools/ad-storyboard.js`; `docs/ad-video-brief.md` says how and why. `tools/record-tutorials.js` now also exports its pointer and its pace's `glide`, which the advert reuses.

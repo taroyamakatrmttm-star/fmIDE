@@ -1369,6 +1369,17 @@ The storyboard (`tools/ad-storyboard.js`) in Node and a page; one real film (`to
 - **The workbook card** (a made-up sheet): the column letters kept (A, B, E), the picked cell E4 with `=E2-E3` in the formula bar, E2 and E3 lit, numbers to the right, a label with `<b>` shown as written.
 - **The film** (ffmpeg): `fmIDE-ad.mp4` 1920 × 1080 and `fmIDE-ad-vertical.mp4` 1080 × 1920, each 60.0 s with a sound track; the `.srt` and the storyboard as the module writes them; each segment cut at its own length; fmGraph's Price and Unit cost where the storyboard drags them (16 and 5, within 0.5); no request to the network (the recorder stops otherwise).
 
+### 102. The video course (`tests/102-course.spec.js`; `npm run test:course`; `docs/course-brief.md`)
+The episodes (`tools/course.js`, `tools/course/*.js`) in Node; one real film (`tools/record-course.js`, about 2 minutes) when ffmpeg is installed — skipped with a message otherwise.
+- **The episodes**: at least 11, ids `A01`… once each and in order, the letter its section; each 1 to 3 minutes; parts hook, title, scenes, points, next; three or four "you just saw" lines; scene ids once each; each scene a card or an act, on fmIDE, excel or graph; each "next" the following episode's title, the last "Now build yours".
+- **Captions**: each scene starts with one at 0 s, in order, inside the scene, at most 52 characters; every card word at most 46.
+- **Lessons**: every lesson named is in the manual's contents; 1.1–1.5 and 2.1–2.3 each have an episode.
+- **Commands**: every command an episode presses (`command(…)`, `openWindow(…)`) is an fmIDE command.
+- **Joining**: A01–A03 keep A01's hook, three titles, three "you just saw", A03's next, the length of the three less two hooks and two nexts; one episode joined alone is itself. Choosing: an id, a range, a section, all, in the course's order; `A99`, `A05-A02` and `Z` refused by name. Captions end to end: each until the next, a line carried on once; the `.srt` text.
+- **The list**: the course's Markdown names every episode with its length and the count.
+- **The cards**: plain pages (doctype, no script, link, `@import`, `url(`, `http` or handler) with their words escaped.
+- **The film** (ffmpeg): A03 filmed — 1920 × 1080, its length, a sound track; `parts.json` (kind `fmIDE-course-parts`) listing every part, each clip there; each scene's captions said in order; the `.srt`, the script and `course.md`; joined alone, the same length and its chapter at 0:00.
+
 ## Deliverable
 - The suite, `package.json`, the GitHub Actions workflow, and a short `tests/README.md` on how to run it and how to update snapshots.
 - Everything passes against the current apps. If a check fails against the current apps, report it rather than weakening the test.
