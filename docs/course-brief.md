@@ -61,7 +61,7 @@ Every episode has the same five parts, so any run of episodes joins into one fil
 | A10 | Carry it forward | 2.3 |
 | A11 | Own numbers, any distance | 2.3 |
 
-Each is 1:00 to 1:06; the section 11:20 in all.
+Each is 1:01 to 1:06; the section 11:25 in all, 10:15 joined (one hook and one "next" in place of eleven).
 
 ## How phase 1 turned out
 
