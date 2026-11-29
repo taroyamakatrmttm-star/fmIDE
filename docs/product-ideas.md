@@ -85,6 +85,7 @@ Tilt to sweep a slider; a phone tutorial; receiving a `.fmide` from another app'
 
 | Idea | Outcome |
 |---|---|
+| A one-minute advert, filmed from the apps (29 November 2026) | Built: `npm run record-ad`, `docs/ad-video-brief.md`; branch `claude/peaceful-johnson-ep23vp` |
 | The showcase viewer (G1+) | Built: phases V1–V6, branches `claude/viewer-v1` to `claude/viewer-v6` (29 October 2026); `docs/viewer-brief.md` |
 | Import an existing Excel model (brainstorm #2) | Built: step 20, pull requests #158–#166, follow-ups #168–#177 |
 | Fold one-off typed numbers into the row's own box; one canvas per section | Built: #169, #170 |

@@ -97,6 +97,8 @@ function recordPace(){
       await wait(page, 500);
     },
     async attach(page, locator){ await glide(page, await target(locator)); await wait(page, 700); },
+    // The advert's recorder (tools/record-ad.js) moves the pointer to a point too.
+    glide,
   };
   return pace;
 }
@@ -212,5 +214,5 @@ async function main(){
   }
 }
 
-module.exports = { recordTutorial, recordPace, SIZE };
+module.exports = { recordTutorial, recordPace, SIZE, POINTER };
 if(require.main === module) main().catch(e => { console.error(e && e.stack || e); process.exit(1); });

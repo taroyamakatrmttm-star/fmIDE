@@ -2,6 +2,11 @@
 
 Notable changes before this repository existed (recorded from the development history). From here on, Git keeps the detail.
 
+## A one-minute advert, filmed from the apps
+- `npm run record-ad` (`tools/record-ad.js`) films a 60-second advert from the real apps, as the tutorial videos are filmed: fmIDE builds a small model while the pointer moves, ExcelExporter writes its workbook (shown as a card drawn from the workbook's own cells and formulas), fmGraph's sliders move the bars, the showcase viewer runs on a phone held sideways — between animated title cards. No voice: the words are on screen. Writes `videos/ad/fmIDE-ad.mp4` (1920 × 1080), `fmIDE-ad-vertical.mp4` (1080 × 1920), the captions as `.srt` and the storyboard; `--music FILE` adds a track. Needs ffmpeg. The apps are not changed.
+- The storyboard — every segment, its length and its words — is data in `tools/ad-storyboard.js`; `docs/ad-video-brief.md` says how and why. `tools/record-tutorials.js` now also exports its pointer and its pace's `glide`, which the advert reuses.
+- Tests: group 101 (new). Branch `claude/peaceful-johnson-ep23vp`.
+
 ## No negative zero on the canvas
 - A value that rounds to zero in its number format showed a minus sign: −1 × 0 (which is −0), Negatize(0), or a tiny −0.00001 shown with one decimal read `-0.0`, where Excel shows `0.0`. Now every number format (Number, Percent `0.0%`, Currency) writes such a value as zero, with no minus sign; a real negative that still shows a digit (−0.06 shown as `-0.1`) keeps its sign. The canvas's number formats have no sections, so fmIDE has no separate zero section to show; an Excel code such as `#,##0.0;(#,##0.0)` is ExcelExporter's and Excel's own.
 - In `formatByNumberFormat` (`src/shared/number-format.js`), so fmIDE's canvas and the showcase viewer's Logic view both follow it; fmGraph's numbers (the board engine's `fmtNum` / `fmtDiff`, which the viewer's Board uses too) and fmIDE's phone Inputs and Watch (`21b-phone.js`) no longer write `−0` for a value or a change that rounds to zero.

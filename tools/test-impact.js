@@ -77,6 +77,7 @@ const TOOL_INPUTS = {
   'tools/build-gallery.js': ['src/library/style.css', 'src/gallery/gallery.css', 'src/gallery/gallery.js'],
   'tools/video-scripts.js': ['src/help/fmide-tutorials.js'],
   'tools/record-tutorials.js': [APP_PAGES.fmIDE, APP_PAGES.ExcelExporter, APP_PAGES.fmGraph],
+  'tools/record-ad.js': [APP_PAGES.fmIDE, APP_PAGES.ExcelExporter, APP_PAGES.fmGraph],
   'tools/bench-calc.js': [APP_PAGES.fmIDE, APP_PAGES.ExcelExporter, APP_PAGES.fmGraph],
   'tools/test-parts.js': ['tests/test-durations.json'],
   // The batch of showcase viewers (phase V5): the viewer's page and ExcelExporter, driven for the
