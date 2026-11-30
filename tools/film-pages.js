@@ -220,12 +220,18 @@ const CAPTION_SCRIPT = `(() => {
     'background:rgba(15,23,42,.92);color:#f8fafc;font:700 26px ${FONT.replace(/"/g, '\\"')};letter-spacing:-.01em;padding:14px 30px;border-radius:16px;' +
     'box-shadow:0 10px 30px rgba(0,0,0,.35);white-space:nowrap;transition:opacity .25s;opacity:0;' +
     // On a narrow screen (a phone) it shrinks and wraps; on a computer it is one line as before.
-    'max-width:94vw;text-align:center' + (window.innerWidth < 600 ? ';white-space:normal;font-size:19px;padding:10px 16px' : '');
+    'max-width:94vw;text-align:center';
   window.__adCaption = (text, place) => {
     let el = document.getElementById('__adCaption');
     if(!el){ el = document.createElement('div'); el.id = '__adCaption'; el.style.cssText = css; document.body.appendChild(el); }
+    // On a narrow screen (a phone) it shrinks and wraps; worked out each time, once the page
+    // has its real width (at the start a phone's page can still be 980 wide).
+    const narrow = document.documentElement.clientWidth < 600;
+    el.style.whiteSpace = narrow ? 'normal' : 'nowrap';
+    el.style.fontSize = narrow ? '19px' : '26px';
+    el.style.padding = narrow ? '10px 16px' : '14px 30px';
     el.style.top = place === 'top' ? '10px' : 'auto';
-    el.style.bottom = place === 'top' ? 'auto' : (window.innerWidth < 600 ? '70px' : '28px');   // above a phone's bottom bar
+    el.style.bottom = place === 'top' ? 'auto' : (narrow ? '70px' : '28px');   // above a phone's bottom bar
     if(text){ el.textContent = text; el.style.opacity = '1'; } else el.style.opacity = '0';
   };
 })();`;

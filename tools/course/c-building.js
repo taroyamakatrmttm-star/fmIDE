@@ -86,7 +86,7 @@ const EPISODES = [
           await h.spot(await h.node('Fee'));
           await h.wait(1200);
         } },
-      { id: 'years', seconds: 9, captions: [{ at: 0, text: 'Fee: 12, 14, 16, 18, 20.' }], act: async (h) => { await step(h, 4, 1300); } },
+      { id: 'years', seconds: 11, captions: [{ at: 0, text: 'Fee: 12, 14, 16, 18, 20.' }], act: async (h) => { await step(h, 4, 1300); } },
       { id: 'altdrag', seconds: 9, captions: [{ at: 0, text: 'Quicker: Alt-drag a rectangle for an alias.' }],
         act: async (h) => {
           const f = await h.node('Fee'); const b = await f.boundingBox();
