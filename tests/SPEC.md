@@ -1371,9 +1371,10 @@ The storyboard (`tools/ad-storyboard.js`) in Node and a page; one real film (`to
 
 ### 102. The video course (`tests/102-course.spec.js`; `npm run test:course`; `docs/course-brief.md`)
 The episodes (`tools/course.js`, `tools/course/*.js`) in Node; one real film (`tools/record-course.js`, about 2 minutes) when ffmpeg is installed — skipped with a message otherwise.
-- **The episodes**: at least 11, ids `A01`… once each and in order, the letter its section; each 1 to 3 minutes; parts hook, title, scenes, points, next; three or four "you just saw" lines; scene ids once each; each scene a card or an act, on fmIDE, excel or graph; each "next" the following episode's title, the last "Now build yours".
+- **The episodes**: at least 11 (108 since sections B–H), ids `A01`… once each and in order, the letter its section; each 1 to 3 minutes; parts hook, title, scenes, points, next; three or four "you just saw" lines; scene ids once each; each scene a card or an act, on fmIDE, excel, graph, viewer or second; each "next" the following episode's title, the last "Now build yours".
 - **Captions**: each scene starts with one at 0 s, in order, inside the scene, at most 52 characters; every card word at most 46.
-- **Lessons**: every lesson named is in the manual's contents; 1.1–1.5 and 2.1–2.3 each have an episode.
+- **Lessons**: every lesson named is in the manual's contents, and every lesson of the manual (72) has an episode.
+- **Operators**: every operator of the catalogue (`src/shared/operators.js`) has an episode of its own (section B); each operator episode's year caption is its result in each of the four years, worked out by the shared calculation.
 - **Commands**: every command an episode presses (`command(…)`, `openWindow(…)`) is an fmIDE command.
 - **Joining**: A01–A03 keep A01's hook, three titles, three "you just saw", A03's next, the length of the three less two hooks and two nexts; one episode joined alone is itself. Choosing: an id, a range, a section, all, in the course's order; `A99`, `A05-A02` and `Z` refused by name. Captions end to end: each until the next, a line carried on once; the `.srt` text.
 - **The list**: the course's Markdown names every episode with its length and the count.

@@ -67,13 +67,30 @@ test.describe('the episodes', () => {
     }
   });
 
-  test('every lesson named is the manual\'s, and Part 1 and lessons 2.1–2.3 each have an episode', () => {
+  test('every lesson named is the manual\'s, and every lesson has an episode', () => {
     const contents = fs.readFileSync(path.join(ROOT, 'docs', 'manual', 'README.md'), 'utf8');
     const lessons = new Set([...contents.matchAll(/\[(\d+\.\d+) /g)].map(m => m[1]));
     expect(lessons.size).toBeGreaterThan(60);
     const covered = new Set(all.flatMap(e => e.lessons));
     covered.forEach(l => expect(lessons.has(l), 'lesson ' + l).toBe(true));
-    for(const l of ['1.1', '1.2', '1.3', '1.4', '1.5', '2.1', '2.2', '2.3']) expect(covered.has(l), 'lesson ' + l + ' has an episode').toBe(true);
+    // Every lesson of the manual has an episode: a new lesson fails here until it gets one.
+    lessons.forEach(l => expect(covered.has(l), 'lesson ' + l + ' has an episode').toBe(true));
+  });
+
+  test('every operator in fmIDE\'s catalogue has an episode of its own', () => {
+    const { OPERATORS: catalogue } = require('../src/shared/operators.js');
+    const shown = new Set(all.filter(e => e.operator).map(e => e.operator));
+    const symbols = catalogue.map(o => o.symbol);
+    expect(symbols.length).toBeGreaterThanOrEqual(31);
+    symbols.forEach(sym => expect(shown.has(sym), 'operator ' + sym).toBe(true));
+    // Each operator episode's numbers are worked out by the shared calculation, one per year.
+    const B = require('../tools/course/b-operators.js');
+    for(const spec of B.OPERATORS){
+      const r = B.resultsOf(spec);
+      expect(r.length, spec.op).toBe(B.PERIODS.length);
+      const e = all.find(x => x.operator === spec.op);
+      expect(e.scenes.find(x => x.id === 'years').captions[0].text, spec.op).toBe('2027 to 2030: ' + r.map(B.fmtNum).join(', ') + '.');
+    }
   });
 
   test('every fmIDE command an episode presses exists', () => {

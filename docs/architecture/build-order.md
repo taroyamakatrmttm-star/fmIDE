@@ -43,7 +43,7 @@ Simplify for inputs (the owner's idea of 1 November 2026, for a course built ste
 
 The one-minute advert (the owner's request of 29 November 2026, outside the build order; `docs/ad-video-brief.md`): `npm run record-ad` films the real apps between animated title cards (`tools/record-ad.js`, `tools/ad-storyboard.js`), no voice, 1920 × 1080 and a vertical cut; branch `claude/peaceful-johnson-ep23vp`; group 101.
 
-The video course (the owner's request of 29 November 2026, after the advert; `docs/course-brief.md`): ad-style episodes of 1–3 minutes in learning order, eight sections, one phase each; phase 1 section A, Start here (11 episodes; `tools/record-course.js`, `tools/course.js`, `tools/course/a-start.js`; the engine `tools/film.js` shared with the advert); branch `claude/peaceful-johnson-ep23vp`; group 102.
+The video course (the owner's request of 29 November 2026, after the advert; `docs/course-brief.md`): ad-style episodes of 1–3 minutes in learning order, eight sections, one phase each; section A, Start here (11 episodes; `tools/record-course.js`, `tools/course.js`, `tools/course/a-start.js`; the engine `tools/film.js` shared with the advert), then sections B–H (30 November 2026: 108 episodes in all, every manual lesson and operator, 125 % zoom from B; `tools/course/b-operators.js` … `h-showcase.js`); branch `claude/peaceful-johnson-ep23vp`; group 102.
 
 Also on 1 November 2026, the owner's report: a document's Excel layout comes before the one the browser remembers, which is kept aside (Layout → Use This Browser's Layout…), and the layout is written on hiding only while a change is unsaved (branch `claude/excel-document-layout`; group 7).
 

@@ -9,18 +9,27 @@ The owner's request of 29 November 2026, after the one-minute advert (`docs/ad-v
 3. **Kept in `videos/course/`** on the owner's computer (Git ignores it); where they are published is decided later.
 4. **The order**: the manual's, with Excel import inside the ExcelExporter section and macros at the end of the fmIDE section.
 
-## The sections and phases (one branch and review each)
+## The sections
 
-| Section | About | From | Phase |
+Phase 1 was section A, reviewed by the owner; on 30 November 2026 the owner asked for **125 % zoom** from section B on and for sections B to H **without stopping** unless a decision was theirs. Every manual lesson (72) has an episode, and every operator of the catalogue one of its own; test group 102 checks both, so a new lesson or operator fails until it has one.
+
+| Section | Episodes | Length | From |
 |---|---|---|---|
-| A — Start here | 11 | Part 1, lessons 2.1–2.3 | 1 (this one) |
-| B — Every operator | 32 | lessons 2.4, 2.5: an overview, then one each | 2 |
-| C — Building bigger | ~9 | lessons 2.6–2.14 | 3 |
-| D — Reusing your work | ~12 | Part 3 | 3 |
-| E — Macros and scripting | ~5 | Part 4 | 4 |
-| F — ExcelExporter | ~22 | Part 5, then Part 7 | 4 |
-| G — fmGraph | ~9 | Part 6 | 5 |
-| H — fmShowcase | ~5 | Part 8, the advert as the trailer, the course list | 6 |
+| A — Start here | 11 | 11:20 | Part 1, lessons 2.1–2.3 |
+| B — Every operator | 32 | 32:16 | lessons 2.4, 2.5: an overview, then one per operator (`tools/course/b-operators.js`, one table) |
+| C — Building bigger | 13 | 13:08 | lessons 2.6–2.14, a tablet and a phone too |
+| D — Reusing your work | 12 | 12:08 | Part 3 |
+| E — Macros and scripting | 5 | 5:04 | Part 4 |
+| F — ExcelExporter | 19 | 19:17 | Part 5, then Part 7 (the import samples) |
+| G — fmGraph | 11 | 11:07 | Part 6 |
+| H — fmShowcase | 5 | 5:12 | Part 8 |
+| **All** | **108** | **1:49:29** | |
+
+**Section B, made from one table.** Each operator's episode opens a small model of its own with numbers that change year to year (2027–2030), takes the operator from the Insert tab, draws its arrows and presses F9, steps through the years, shows the catch on a card, then opens ExcelExporter, generates the workbook and shows the real formula from it on a sheet card. The numbers in the captions are worked out in Node by the shared calculation (`src/shared/ir.js`) on the same model, so they can't differ from what is filmed.
+
+**What the recorder learned for B–H:** zoom (125 %); the Insert tab's operator buttons; a sheet card from the workbook just made, on any tab; documents with several canvases, or opened from a sample file; episodes that start in ExcelExporter; a tablet (touch, 1180 × 820) and a phone (390 × 844, upright on the dark background; captions wrap); importing a sample workbook; a code card that types a script (for `window.fm`, `window.fmGraph` and the batch tool), the script then run for real.
+
+**Where the apps can't be filmed,** a card says it plainly: the community library and sharing to it (they live on the website and GitHub), the terminal commands of the batch tool and the gallery.
 
 ## How an episode is made
 

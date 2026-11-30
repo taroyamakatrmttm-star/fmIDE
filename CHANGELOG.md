@@ -2,6 +2,10 @@
 
 Notable changes before this repository existed (recorded from the development history). From here on, Git keeps the detail.
 
+## The video course: sections B to H
+- The rest of the course, 97 episodes in the same style: **B** every operator (an overview, then one per operator, each ending on the real Excel formula), **C** building bigger (canvases, aliases, blocks, plugs, building faster, zoom, the canvas look, units, a tablet and a phone), **D** reusing your work (templates, recipes, functions, library packs), **E** macros and scripting, **F** ExcelExporter and importing an Excel model, **G** fmGraph, **H** fmShowcase. 108 episodes, about 1 h 49 min; every lesson of the manual has one. From section B the canvas is filmed at 125 %.
+- Tests: group 102 (now: every lesson and every operator has an episode; each operator episode's numbers); group 74 (the course's episode files in the map).
+
 ## The video course: section A (phase 1)
 - `npm run record-course` films a course of short videos from the real apps, made like the advert: a hook, the title, the apps at a person's pace with big captions, a ring round what is pressed and the keys as keycaps, then "You just saw" and "Next". Section A, *Start here*, is 11 episodes of about a minute: the four apps, the ribbon and tips, the Command Launcher, Help, documents, your settings, the first model, periods and period shifts. The other sections follow, one phase each (`docs/course-brief.md`).
 - Every episode has the same parts and settings, so `npm run record-course -- --join A01-A11` joins episodes into one longer film with chapters, without filming again.
