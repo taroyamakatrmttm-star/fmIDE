@@ -342,12 +342,14 @@ const EPISODES = [
         } },
       { id: 'tick', seconds: 11, captions: [{ at: 0, text: 'Tick what goes in; what it needs comes along.' }],
         act: async (h) => {
+          // Everything starts ticked: the ticks are shown, then the window is closed with Cancel.
           const box = h.page.locator('.modal-box').last();
           const ticks = box.locator('input[type=checkbox]');
           const n = Math.min(2, await ticks.count());
-          for(let i = 0; i < n; i++) await h.click(ticks.nth(i));
-          await h.wait(1500);
-          await closeWindows(h);
+          for(let i = 0; i < n; i++){ await h.spot(ticks.nth(i)); await h.glide(ticks.nth(i)); await h.wait(700); }
+          await h.wait(800);
+          const cancel = box.locator('button', { hasText: /^Cancel$/ }).first();
+          if(await cancel.count()) await h.click(cancel, h.page, { spot: false }); else await closeWindows(h);
         } },
       { id: 'open', seconds: 11, captions: [{ at: 0, text: 'Open Library Pack…: a preview first, always.' }],
         act: async (h) => { await h.click(h.page.locator('.rb-tab', { hasText: /^File$/ }), h.page, { spot: false }); const b = h.page.locator('#ribbon [data-tip-cmd="openLibraryPack"]:visible').first(); await h.spot(b); await h.glide(b); await h.wait(2000); } },
