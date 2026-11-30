@@ -7,7 +7,7 @@
 
 const dialog = (h) => h.page.locator('.modal-box').last();
 const V = (h) => h.pages.viewer;
-const spotV = async (h, sel, ms = 900) => { const l = V(h).locator(sel).first(); if(await l.count()){ await h.spot(l, V(h)); await h.glide(l, V(h)); } await h.wait(ms, V(h)); };
+const spotV = async (h, sel, ms = 900) => { const l = V(h).locator(sel).filter({ visible: true }).first(); if(await l.count()){ await h.spot(l, V(h)); await h.glide(l, V(h)); } await h.wait(ms, V(h)); };
 
 // Makes the viewer through window.fm (as Make viewer does) and opens it in a page of its own.
 async function makeAndOpen(h, opts){

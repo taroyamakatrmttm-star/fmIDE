@@ -21,8 +21,8 @@ const DOC = { name: 'Profit.fmide', periods: ['2027', '2028', '2029'], canvas: '
 const G = (h) => h.pages.graph;
 const g = (h, sel) => G(h).locator(sel).first();
 const api = (h, fn, arg) => G(h).evaluate(fn, arg);
-const spotG = async (h, sel, ms = 900) => { const l = g(h, sel); if(await l.count()){ await h.spot(l, G(h)); await h.glide(l, G(h)); } await h.wait(ms, G(h)); };
-const btn = (h, text) => G(h).locator('button', { hasText: text }).first();
+const spotG = async (h, sel, ms = 900) => { const l = G(h).locator(sel).filter({ visible: true }).first(); if(await l.count()){ await h.spot(l, G(h)); await h.glide(l, G(h)); } await h.wait(ms, G(h)); };
+const btn = (h, text) => G(h).locator('button', { hasText: text }).filter({ visible: true }).first();
 const spotBtn = async (h, text, ms = 900) => { const b = btn(h, text); if(await b.count()){ await h.spot(b, G(h)); await h.glide(b, G(h)); } await h.wait(ms, G(h)); };
 const sliderNamed = (h, name) => api(h, (n) => { const s = fmGraph.board().sliders.find(x => x.name === n); return s ? { id: s.id, min: s.min, max: s.max } : null; }, name);
 async function drag(h, name, to){

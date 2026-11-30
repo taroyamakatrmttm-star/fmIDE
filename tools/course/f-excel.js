@@ -22,7 +22,7 @@ const profitDoc = (name) => Object.assign({}, PROFIT, { name: (name || 'Profit m
 const X = (h) => h.pages.excel;
 const ex = (h, sel) => X(h).locator(sel).first();
 const clickX = (h, sel) => h.click(ex(h, sel), X(h));
-const spotX = async (h, sel, ms = 1200) => { const l = ex(h, sel); if(await l.count()){ await h.spot(l, X(h)); await h.glide(l, X(h)); } await h.wait(ms, X(h)); };
+const spotX = async (h, sel, ms = 1200) => { const l = X(h).locator(sel).filter({ visible: true }).first(); if(await l.count()){ await h.spot(l, X(h)); await h.glide(l, X(h)); } await h.wait(ms, X(h)); };
 // fmIDE's File → Open ExcelExporter, as the first scene of most episodes.
 const openScene = (text) => ({ id: 'open', seconds: 5, captions: [{ at: 0, text: text || 'File → Open ExcelExporter: the model arrives.' }],
   act: async (h) => { await h.openWindow('openExcelExporter', 'excel'); await X(h).locator('#afterLoad').waitFor(); await h.wait(800, X(h)); } });
@@ -224,7 +224,7 @@ const EPISODES = [
         act: async (h) => { await clickX(h, '#cfgInputsEnabled'); await spotX(h, '#sensitivityPanel', 1500); } },
       { id: 'setup', on: 'excel', seconds: 15, captions: [{ at: 0, text: 'Tick Tornado and Spider, pick Profit, Add all.' }],
         act: async (h) => {
-          const a = X(h).locator('#sensAnalyses button, #sensAnalyses li, #sensAnalyses div').first(); if(await a.count()) await h.click(a, X(h));
+          const a = X(h).locator('#sensAnalyses button, #sensAnalyses li').filter({ visible: true }).first(); if(await a.count()) await h.click(a, X(h));
           const en = ex(h, '#cfgSensEnabled'); if(await en.count()) await h.click(en, X(h));
           const pick = ex(h, '#sensOutputPick'); if(await pick.count()){ await h.spot(pick, X(h)); await pick.selectOption({ label: 'Profit' }).catch(() => {}); }
           await h.wait(600, X(h));
