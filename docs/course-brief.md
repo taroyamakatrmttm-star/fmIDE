@@ -79,3 +79,16 @@ Built on 29 November 2026 on the advert's branch. Every section-A episode filmed
 - ExcelExporter's ← Back to fmIDE closes its window; the recorder now holds a segment by the clock, not by the page.
 - Help's search results keep hidden copies of their links; episodes pick visible ones.
 - The rectangles are readable at 1080p but small on a phone screen: filming the canvas at 125 % zoom would make them bigger (the owner's choice; the layouts would move with it).
+
+## How sections B–H turned out
+
+Written and filmed on 30 November 2026 in the cloud session, every episode's frames looked at. Found and fixed on the way:
+
+- **Workbook cards show what Excel shows:** a comparison or AND / OR / NOT as TRUE / FALSE, a value that can't be worked out as #DIV/0! or #N/A (`excelLogical` in `tools/record-ad.js`, checked by group 101). fmIDE's `getValue` throws for such a value, which had ended a row early.
+- **A comparison reads its inputs by where they sit**, inside a block too: the vertical block of C04 is laid out left to right in reading order, as the manual says.
+- **Hidden elements** (a button shown only with older versions, the block tabs list, the round-trip line) made scenes wait; the ring now goes only on visible ones. fmGraph's Boards ▾ is a fold-out (`<summary>`), opened by a click.
+- **A second chart goes below the first,** off the screen: each chart added is scrolled into view.
+- **Phone captions** are worked out when shown, once the phone's page has its real width (at the start it can be 980 wide), so they wrap.
+- **Where a caption said more than the screen showed** (Simplify's range, the gallery's Share link, the Inputs tab's links), the words were changed to what is shown.
+
+Not changed here, suggested as tasks of their own: the viewer's "Made with fmIDE" mark covers ▶ Play on a phone held sideways; ExcelExporter's period headers come from its own Settings, not fmIDE's period names.
