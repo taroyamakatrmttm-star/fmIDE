@@ -183,6 +183,17 @@ async function filmCard(browser, tmp, cut, seg, data){
   if(blocked.length) throw new Error('record-ad: a card tried to reach the network: ' + blocked.join(', '));
 }
 
+// Whether Excel shows a formula's result as TRUE / FALSE: AND, OR, NOT, or a comparison at its
+// top level (outside any brackets).
+function excelLogical(formula){
+  const f = String(formula || '').trim();
+  if(/^(AND|OR|NOT)\(/i.test(f)) return true;
+  let depth = 0, top = '';
+  for(const ch of f){ if(ch === '(') depth++; else if(ch === ')') depth--; else if(depth === 0) top += ch; }
+  if(/^\(.*\)$/.test(f) && !top.trim()) return excelLogical(f.slice(1, -1));
+  return /<=|>=|<>|[<>=]/.test(top);
+}
+
 // The workbook's first tab, for the card: its cells (a formula's number from fmIDE's own result
 // for that row and year), and the first year's cell of `pickName` picked.
 async function readSheet(file, values, pickName){
@@ -203,7 +214,10 @@ async function readSheet(file, values, pickName){
       if(v && typeof v === 'object' && 'formula' in v){
         if(firstPeriodCol === null) firstPeriodCol = c;
         const label = String(row.getCell(1).value || '');
-        const n = typeof v.result === 'number' ? v.result : values[label] ? values[label][c - firstPeriodCol] : null;
+        let n = typeof v.result === 'number' ? v.result : values[label] ? values[label][c - firstPeriodCol] : null;
+        // As Excel shows it: an error by its Excel word, a comparison or AND / OR / NOT as TRUE / FALSE.
+        if(n && typeof n === 'object') n = /divid|zero|÷/i.test(String(n.error)) ? '#DIV/0!' : '#N/A';
+        else if(typeof n === 'number' && excelLogical(v.formula)) n = n ? 'TRUE' : 'FALSE';
         out.push({ v: n, f: v.formula });
         if(!pick && label === pickName) pick = { r: r - 1, c: c - 1 };
       } else out.push({ v: v == null ? null : typeof v === 'object' ? String(v.richText ? v.richText.map(t => t.text).join('') : '') : v });
@@ -289,5 +303,5 @@ async function main(){
   console.log('done:\n  ' + r.files.map(f => path.relative(process.cwd(), f)).join('\n  '));
 }
 
-module.exports = { recordAd, readSheet, FILM };
+module.exports = { recordAd, readSheet, excelLogical, FILM };
 if(require.main === module) main().catch(e => { console.error(e && e.stack || e); process.exit(1); });

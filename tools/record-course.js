@@ -124,7 +124,11 @@ function helpers(page, context, P0, tmp){
         fm.nodes().filter(n => n.type === 'value').forEach(n => {
           const nm = String(n.text || '').split('\n')[0];
           out[nm] = [];
-          for(let p = 1; p <= 60; p++){ try{ out[nm].push(fm.getValue('#' + n.id, p)); } catch(e){ break; } }
+          // A value that can't be worked out is kept as its error (the card shows Excel's word for it).
+          for(let p = 1; p <= 60; p++){
+            try{ out[nm].push(fm.getValue('#' + n.id, p)); }
+            catch(e){ if(/There is no period/.test(e.message)) break; out[nm].push({ error: e.message }); }
+          }
         });
         return out;
       });

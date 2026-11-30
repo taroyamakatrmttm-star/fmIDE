@@ -116,6 +116,12 @@ test.describe('the storyboard', () => {
   });
 });
 
+test('a workbook card shows what Excel shows: TRUE / FALSE for a comparison or AND, OR, NOT', () => {
+  const { excelLogical } = require('../tools/record-ad.js');
+  for(const f of ['E4=E5', 'E4<=E5', 'E4>E5', '(E4<>E5)', 'AND(E4,E5)', 'OR(E4,E5)', 'NOT(E4)']) expect(excelLogical(f), f).toBe(true);
+  for(const f of ['MAX(E4,E5)', 'E4-E5', 'IF(E4>0,E5,E6)', 'ROUND(E4,E5)', 'IFERROR(E6,E7)', 'E4*(E5>0)']) expect(excelLogical(f), f).toBe(false);
+});
+
 test.describe('the recorder', () => {
   const hasFfmpeg = !spawnSync('ffmpeg', ['-hide_banner', '-version']).error;
   test('films the advert: both cuts 60 s, the captions and the storyboard, the sliders moved', async ({}, testInfo) => {
