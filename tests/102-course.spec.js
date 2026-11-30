@@ -43,7 +43,7 @@ test.describe('the episodes', () => {
       expect(new Set(sceneIds).size, e.id).toBe(sceneIds.length);
       for(const x of e.scenes){
         expect(!!x.card !== (typeof x.act === 'function'), e.id + '-' + x.id + ': a card or an act').toBe(true);
-        if(x.on) expect(['fmIDE', 'excel', 'graph'], x.id).toContain(x.on);
+        if(x.on) expect(['fmIDE', 'excel', 'graph', 'viewer', 'second'], x.id).toContain(x.on);
       }
     }
     // Each episode's "next" is the one after it; the last says the series ends.
@@ -136,7 +136,8 @@ test.describe('joining and choosing', () => {
 test('the cards: plain pages that load nothing, their words escaped', () => {
   for(const e of all){
     for(const p of C.partsOf(e).filter(p => p.card)){
-      const html = P.cardPage(p.card);
+      // A sheet card is drawn from a workbook's cells: a small one stands in for it here.
+      const html = P.cardPage(p.card, { sheet: { name: 'Model', letters: [0, 4], pick: { r: 1, c: 1 }, rows: [[{ v: 'Line item' }, { v: '2027' }], [{ v: p.card.cell || 'Row' }, { v: 1, f: 'E1+0' }]] } });
       expect(html).toMatch(/^<!doctype html>/);
       expect(html, p.id).not.toMatch(/<script|<link|@import|url\(|https?:/i);
       expect(html, p.id).not.toMatch(/\son[a-z]+=/i);

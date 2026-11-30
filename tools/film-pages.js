@@ -159,8 +159,26 @@ function nextCard(c){
     '.site{margin-top:30px;font:600 34px ui-monospace,Menlo,Consolas,monospace;color:' + COLOURS.amber + ';opacity:0;animation:up .5s .6s ease-out forwards}');
 }
 
+// Code typing itself in an editor (for scripting: window.fm, window.fmGraph): a title and lines,
+// each typed a character at a time.
+function codeCard(c){
+  let t = 0.4;
+  const lines = c.lines.map((l) => {
+    const chars = Array.from(String(l)).map((ch) => { t += 0.028; return '<i style="animation-delay:' + t.toFixed(3) + 's">' + esc(ch) + '</i>'; }).join('');
+    t += 0.12;
+    return '<div>' + (chars || '&nbsp;') + '</div>';
+  }).join('');
+  return page('<div class="ed"><div class="bar"><b></b><b></b><b></b><span>' + esc(c.title || 'Console') + '</span></div><pre>' + lines + '</pre></div>',
+    accentCss(c) +
+    '.ed{position:absolute;left:90px;right:90px;top:80px;bottom:80px;background:#0b1020;border-radius:16px;box-shadow:0 20px 60px #000a;overflow:hidden;animation:fade .3s}' +
+    '.bar{display:flex;gap:8px;align-items:center;padding:14px 18px;background:#111827;color:' + COLOURS.dim + ';font-size:20px}.bar b{width:12px;height:12px;border-radius:50%;background:#334155}.bar span{margin-left:12px}' +
+    'pre{margin:0;padding:26px 34px;font:500 25px/1.55 ui-monospace,Menlo,Consolas,monospace;color:#e2e8f0;white-space:pre-wrap}' +
+    'pre i{font-style:normal;opacity:0;animation:fade .01s forwards}');
+}
+
 function cardPage(c, data){
   if(c.kind === 'hook') return hookCard(c);
+  if(c.kind === 'code') return codeCard(c);
   if(c.kind === 'statement') return statementCard(c);
   if(c.kind === 'title') return titleCard(c);
   if(c.kind === 'points') return pointsCard(c);
@@ -200,12 +218,14 @@ function verticalFrame(){
 const CAPTION_SCRIPT = `(() => {
   const css = 'position:fixed;left:50%;transform:translateX(-50%);z-index:2147483646;pointer-events:none;' +
     'background:rgba(15,23,42,.92);color:#f8fafc;font:700 26px ${FONT.replace(/"/g, '\\"')};letter-spacing:-.01em;padding:14px 30px;border-radius:16px;' +
-    'box-shadow:0 10px 30px rgba(0,0,0,.35);white-space:nowrap;transition:opacity .25s;opacity:0';
+    'box-shadow:0 10px 30px rgba(0,0,0,.35);white-space:nowrap;transition:opacity .25s;opacity:0;' +
+    // On a narrow screen (a phone) it shrinks and wraps; on a computer it is one line as before.
+    'max-width:94vw;text-align:center' + (window.innerWidth < 600 ? ';white-space:normal;font-size:19px;padding:10px 16px' : '');
   window.__adCaption = (text, place) => {
     let el = document.getElementById('__adCaption');
     if(!el){ el = document.createElement('div'); el.id = '__adCaption'; el.style.cssText = css; document.body.appendChild(el); }
     el.style.top = place === 'top' ? '10px' : 'auto';
-    el.style.bottom = place === 'top' ? 'auto' : '28px';
+    el.style.bottom = place === 'top' ? 'auto' : (window.innerWidth < 600 ? '70px' : '28px');   // above a phone's bottom bar
     if(text){ el.textContent = text; el.style.opacity = '1'; } else el.style.opacity = '0';
   };
 })();`;

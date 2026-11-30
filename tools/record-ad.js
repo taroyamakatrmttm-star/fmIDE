@@ -189,7 +189,9 @@ async function readSheet(file, values, pickName){
   const ExcelJS = require('exceljs');
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.readFile(file);
-  const ws = wb.worksheets[0];
+  // The first tab with a formula in the row named pickName (the first tab when it has one).
+  const hasPick = (w) => { let found = false; w.eachRow((row) => { if(String(row.getCell(1).value || '') === pickName) for(let c = 1; c <= w.columnCount; c++){ const v = row.getCell(c).value; if(v && typeof v === 'object' && 'formula' in v) found = true; } }); return found; };
+  const ws = wb.worksheets.find(hasPick) || wb.worksheets[0];
   const rows = [];
   let firstPeriodCol = null, pick = null;
   ws.eachRow({ includeEmpty: true }, (row, r) => {

@@ -53,8 +53,9 @@ function ffmpeg(args){
 // screencast (the DevTools protocol), whose frames are the page's real pixels (1920 × 1080):
 // Playwright's own video records a page at its CSS size, so a 1.875× page would be soft.
 // Every frame is kept as a picture with the time it came; a page sends one when it changes.
-async function filmingContext(browser, tmp, extra = {}, pointer = POINTER, size = P.APP_SIZE, overlay = P.CAPTION_SCRIPT){
-  const context = await browser.newContext({ viewport: size, deviceScaleFactor: FILM.width / size.width, acceptDownloads: true });
+async function filmingContext(browser, tmp, extra = {}, pointer = POINTER, size = P.APP_SIZE, overlay = P.CAPTION_SCRIPT, device = null){
+  // `device`: options for a tablet or a phone (touch, its own size and scale) in place of the usual page.
+  const context = await browser.newContext(Object.assign({ viewport: size, deviceScaleFactor: FILM.width / size.width, acceptDownloads: true }, device || {}));
   const blocked = [];
   await context.route('**/*', (route) => {
     const url = route.request().url();
@@ -113,7 +114,8 @@ async function segment(cut, page, seg, filmOf, act){
 }
 
 // One segment's clip: the frames shown from its start for its length, each held until the next
-// came (a page sends a frame only when it changes), at FPS frames a second, 1920 × 1080.
+// came (a page sends a frame only when it changes), at FPS frames a second, 1920 × 1080 (a page
+// of another shape, a phone's, kept in proportion on the films' dark background).
 function writeClip(c, file, listFile){
   const end = c.at + c.seconds * 1000;
   const frames = c.film.frames;
@@ -130,7 +132,7 @@ function writeClip(c, file, listFile){
   lines.push("file '" + shown[shown.length - 1].file.replace(/'/g, "'\\''") + "'");   // the concat reader's last entry
   fs.writeFileSync(listFile, lines.join('\n') + '\n');
   ffmpeg(['-f', 'concat', '-safe', '0', '-i', listFile,
-    '-vf', 'fps=' + FPS + ',scale=' + FILM.width + ':' + FILM.height + ':flags=lanczos,setsar=1,tpad=stop_mode=clone:stop_duration=3,format=yuv420p',
+    '-vf', 'fps=' + FPS + ',scale=' + FILM.width + ':' + FILM.height + ':flags=lanczos:force_original_aspect_ratio=decrease,pad=' + FILM.width + ':' + FILM.height + ':(ow-iw)/2:(oh-ih)/2:color=0x0f172a,setsar=1,tpad=stop_mode=clone:stop_duration=3,format=yuv420p',
     '-t', String(c.seconds), '-an', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', file]);
 }
 

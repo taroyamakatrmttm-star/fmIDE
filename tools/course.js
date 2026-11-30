@@ -18,6 +18,13 @@
 
 const SECTIONS = [
   { id: 'A', name: 'Start here', app: 'fmIDE', file: './course/a-start.js' },
+  { id: 'B', name: 'Every operator', app: 'fmIDE', file: './course/b-operators.js' },
+  { id: 'C', name: 'Building bigger', app: 'fmIDE', file: './course/c-building.js' },
+  { id: 'D', name: 'Reusing your work', app: 'fmIDE', file: './course/d-reuse.js' },
+  { id: 'E', name: 'Macros and scripting', app: 'fmIDE', file: './course/e-macros.js' },
+  { id: 'F', name: 'ExcelExporter', app: 'ExcelExporter', file: './course/f-excel.js' },
+  { id: 'G', name: 'fmGraph', app: 'fmGraph', file: './course/g-fmgraph.js' },
+  { id: 'H', name: 'fmShowcase', app: 'fmShowcase', file: './course/h-showcase.js' },
 ];
 
 // The cards' lengths (seconds), the same in every episode.
@@ -90,6 +97,8 @@ function select(args){
 // The words of a card, as they are read.
 function cardWords(c){
   if(c.kind === 'title') return [c.code, c.title];
+  if(c.kind === 'sheet') return [c.title];
+  if(c.kind === 'code') return [c.title];
   if(c.kind === 'points') return [c.title].concat(c.lines);
   if(c.kind === 'next') return [(c.label || 'Next') + ':', c.title];
   return c.lines.slice();

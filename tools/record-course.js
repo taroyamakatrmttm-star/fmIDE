@@ -27,6 +27,13 @@ const { recordPace } = require('./record-tutorials.js');
 
 const OUT = path.join(F.ROOT, 'videos', 'course');
 
+// Episodes filmed on a touch screen (`device`): a tablet held sideways and a phone held upright.
+// A finger leaves no pointer; each tap shows the ring (h.tap, h.hold).
+const DEVICES = {
+  tablet: { viewport: { width: 1180, height: 820 }, deviceScaleFactor: 2, hasTouch: true },
+  phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true },
+};
+
 // What an episode's scenes are given: the pages, the person's pace, and the gestures.
 function helpers(page, context, P0, tmp){
   const pages = { fmIDE: page };
@@ -100,6 +107,15 @@ function helpers(page, context, P0, tmp){
     async generate(name){
       const x = pages.excel;
       await x.locator('#afterLoad').waitFor();
+      if(!(await page.evaluate(() => !!window.fm).catch(() => false))){
+        // ExcelExporter on its own: its numbers come from the workbook's rows as ExcelExporter
+        // worked them out (none: the card shows the formulas, its cells the typed numbers).
+        const [dl] = await Promise.all([x.waitForEvent('download'), h.click(x.locator('#btnGenerate'), x)]);
+        const file = path.join(tmp, 'course-' + Date.now() + '.xlsx');
+        await dl.saveAs(file);
+        data.sheet = await require('./record-ad.js').readSheet(file, {}, name);
+        return;
+      }
       const [dl] = await Promise.all([x.waitForEvent('download'), h.click(x.locator('#btnGenerate'), x)]);
       const file = path.join(tmp, 'course-' + Date.now() + '.xlsx');
       await dl.saveAs(file);
@@ -113,6 +129,18 @@ function helpers(page, context, P0, tmp){
         return out;
       });
       data.sheet = await require('./record-ad.js').readSheet(file, values, name);
+    },
+    // ExcelExporter's File → Import Excel model… with one of the manual's sample workbooks
+    // (tests/fixtures/excel-import/): the menu item ringed, the file handed to it (a file
+    // chooser can't be filmed), then the confirm window.
+    async importWorkbook(name){
+      const x = pages.excel;
+      await h.click(x.locator('#menuFile'), x, { spot: false });
+      const item = x.locator('#btnImportExcel');
+      await h.spot(item, x); await h.glide(item, x); await wait(500, x);
+      await x.keyboard.press('Escape');
+      await x.locator('#excelImportInput').setInputFiles(path.join(F.ROOT, 'tests', 'fixtures', 'excel-import', name));
+      await x.locator('#importModal').waitFor({ state: 'visible' });
     },
     async addOperator(sym){
       await h.command('addOperator');
@@ -129,6 +157,13 @@ function helpers(page, context, P0, tmp){
       pages[name] = w;
       return w;
     },
+    // A finger (touch episodes): a tap, a hold, a double tap on a box or point, the ring shown first.
+    async finger(){ if(!h._finger) h._finger = await require(path.join(F.ROOT, 'tests', 'helpers', 'touch.js')).finger(page); return h._finger; },
+    async at(target){ if(target && typeof target.boundingBox === 'function'){ const b = await target.boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; } return target; },
+    async ring(pt){ await page.evaluate(([x, y]) => window.__adSpot && window.__adSpot(x - 22, y - 22, 44, 44), [pt.x, pt.y]); },
+    async tap(target){ const pt = await h.at(target); await h.ring(pt); await wait(250); await (await h.finger()).tap(pt); await wait(450); },
+    async hold(target){ const pt = await h.at(target); await h.ring(pt); await (await h.finger()).hold(pt); await wait(400); },
+    async doubleTap(target){ const pt = await h.at(target); await h.ring(pt); await (await h.finger()).doubleTap(pt); await wait(450); },
     // A box in an fmIDE window (the top one).
     dialog: () => page.locator('.modal-box').last(),
   };
@@ -139,18 +174,37 @@ function helpers(page, context, P0, tmp){
 // sample model behind the welcome card), 'blank' (an empty document), or a function of h.
 async function prepare(h, e){
   const page = h.page;
+  // An episode may start in another app (`app`: 'excel', 'graph' or 'viewer'), opened on its own.
+  if(e.app && e.app !== 'fmIDE'){
+    const file = { excel: 'ExcelExporter.html', graph: 'fmGraph.html', viewer: 'fmViewer.html' }[e.app];
+    await page.goto(F.ORIGIN + file);
+    await page.waitForLoadState();
+    h.pages[e.app] = page;
+    if(typeof e.setup === 'function') await e.setup(h);
+    await page.mouse.move(P.APP_SIZE.width / 2, P.APP_SIZE.height / 2);
+    await page.waitForTimeout(500);
+    return;
+  }
   await page.goto(F.ORIGIN + 'fmIDE.html');
   await page.waitForFunction(() => window.fm && typeof fm.nodes === 'function');
-  if(e.start !== 'sample'){
+  if(e.start !== 'sample' && !e.device){
     const welcome = page.locator('#welcomeCard .welcome-close');
     if(await welcome.count()) await welcome.click();
   }
-  const doc = e.document || (e.start === 'sample' ? null : { name: 'My model.fmide', periods: ['Period 1'], canvas: 'Canvas 1' });
+  // A document from a file (`documentFile`, a path in the repository), as File → Open… opens it.
+  if(e.documentFile){
+    await page.locator('#fileInputDocument').setInputFiles(path.join(F.ROOT, e.documentFile));
+    await page.waitForFunction((n) => document.title.includes(n) || fm.nodes().length > 0, path.basename(e.documentFile, '.fmide'));
+    await page.waitForTimeout(500);
+  }
+  const doc = e.documentFile ? null : e.document || (e.start === 'sample' ? null : { name: 'My model.fmide', periods: ['Period 1'], canvas: 'Canvas 1' });
   if(doc){
-    const empty = { kind: 'fmIDE-workspace', version: 14, system: { kind: 'system', version: 9, periods: doc.periods,
-      canvases: [{ id: 'c1', name: doc.canvas, nodes: doc.nodes || [], edges: doc.edges || [] }] } };
-    await page.locator('#fileInputDocument').setInputFiles({ name: doc.name, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(empty)) });
-    await page.waitForFunction((n) => fm.canvases().length === 1 && JSON.stringify(fm.canvases()).includes(n), doc.canvas);
+    // One canvas (`canvas`, `nodes`, `edges`) or several (`canvases`: [{ name, nodes, edges }], ids c1, c2…).
+    const list = doc.canvases || [{ name: doc.canvas, nodes: doc.nodes || [], edges: doc.edges || [] }];
+    const file = Object.assign({ kind: 'fmIDE-workspace', version: 14, system: { kind: 'system', version: 9, periods: doc.periods,
+      canvases: list.map((c, i) => ({ id: c.id || 'c' + (i + 1), name: c.name, nodes: c.nodes || [], edges: c.edges || [] })) } }, doc.extra || {});
+    await page.locator('#fileInputDocument').setInputFiles({ name: doc.name, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
+    await page.waitForFunction(([k, n]) => fm.canvases().length === k && JSON.stringify(fm.canvases()).includes(n), [list.length, list[0].name]);
   }
   if(typeof e.setup === 'function') await e.setup(h);
   // The canvas at the episode's zoom (sections from B: 125%, so the boxes read on a phone), its
@@ -172,7 +226,8 @@ async function filmEpisode(browser, e, out){
   const cut = {};
   const parts = C.partsOf(e);
   let data = {};
-  const { context, blocked, filmOf } = await F.filmingContext(browser, tmp, {}, require('./record-tutorials.js').POINTER, P.APP_SIZE, P.OVERLAY_SCRIPT);
+  const device = DEVICES[e.device] || null;
+  const { context, blocked, filmOf } = await F.filmingContext(browser, tmp, {}, device ? '' : require('./record-tutorials.js').POINTER, P.APP_SIZE, P.OVERLAY_SCRIPT, device);
   try{
     const page = await context.newPage();
     const h = helpers(page, context, recordPace(), tmp);
