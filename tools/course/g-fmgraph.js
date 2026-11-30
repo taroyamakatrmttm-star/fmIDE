@@ -25,6 +25,8 @@ const api = (h, fn, arg) => G(h).evaluate(fn, arg);
 const addChartShown = async (h, fn) => { await api(h, fn); await G(h).locator('.widget').last().scrollIntoViewIfNeeded().catch(() => {}); await h.wait(300, G(h)); };
 const spotG = async (h, sel, ms = 900) => { const l = G(h).locator(sel).filter({ visible: true }).first(); if(await l.count()){ await h.spot(l, G(h)); await h.glide(l, G(h)); } await h.wait(ms, G(h)); };
 const btn = (h, text) => G(h).locator('button', { hasText: text }).filter({ visible: true }).first();
+// fmGraph's Boards ▾ is a fold-out (<summary>), opened and closed by a click.
+const boardsMenu = (h) => G(h).locator('summary', { hasText: /Boards/ }).first();
 const spotBtn = async (h, text, ms = 900) => { const b = btn(h, text); if(await b.count()){ await h.spot(b, G(h)); await h.glide(b, G(h)); } await h.wait(ms, G(h)); };
 const sliderNamed = (h, name) => api(h, (n) => { const s = fmGraph.board().sliders.find(x => x.name === n); return s ? { id: s.id, min: s.min, max: s.max } : null; }, name);
 async function drag(h, name, to){
@@ -139,7 +141,7 @@ const EPISODES = [
       { id: 'sliders', on: 'graph', seconds: 11, captionAt: 'top', captions: [{ at: 0, text: '🎚 Sliders beside it, to move live.' }],
         act: async (h) => { const s = g(h, '#showSlidersBtn'); if(await s.count()){ await h.click(s, G(h)); await h.wait(1200, G(h)); } await G(h).keyboard.press('Escape'); await h.wait(800, G(h)); } },
       { id: 'files', on: 'graph', seconds: 10, captionAt: 'top', captions: [{ at: 0, text: 'Boards ▾: export them, import them.' }],
-        act: async (h) => { await spotBtn(h, /Boards/, 600); await h.click(btn(h, /Boards/), G(h)); await h.wait(2000, G(h)); await G(h).keyboard.press('Escape'); } },
+        act: async (h) => { await h.click(boardsMenu(h), G(h)); await h.wait(2500, G(h)); await boardsMenu(h).click(); } },
       { id: 'kept', seconds: 6, card: { kind: 'statement', lines: ['Opened from fmIDE?', 'Boards are kept in its document.'], bits: ['📄'] } },
     ],
     learned: ['⛶ fills the screen', '🎚 sliders beside it', 'Boards travel as files'] },
@@ -215,10 +217,10 @@ const EPISODES = [
     scenes: [
       openScene(undefined, (h) => fresh(h, { sliders: [['Price', { min: 0, max: 20, step: 0.5 }]], bars: ['Profit'] })),
       { id: 'attach', on: 'graph', seconds: 14, captionAt: 'top', captions: [{ at: 0, text: 'Boards ▾ → Attach to template…' }],
-        act: async (h) => { await h.click(btn(h, /Boards/), G(h)); await h.wait(600, G(h)); const a = G(h).locator('button, li', { hasText: /Attach to template/ }).first(); if(await a.count()){ await h.spot(a, G(h)); await h.glide(a, G(h)); } await h.wait(2000, G(h)); await G(h).keyboard.press('Escape'); } },
+        act: async (h) => { await h.click(boardsMenu(h), G(h)); await h.wait(600, G(h)); const a = G(h).locator('button, li', { hasText: /Attach to template/ }).filter({ visible: true }).first(); if(await a.count()){ await h.spot(a, G(h)); await h.glide(a, G(h)); } await h.wait(2000, G(h)); await boardsMenu(h).click(); } },
       { id: 'travel', seconds: 8, card: { kind: 'points', title: 'Then the board travels', lines: ['With every canvas from the template', 'In library packs: 📈 Try in fmGraph', 'As the Excel Dashboard'] } },
       { id: 'add', on: 'graph', seconds: 13, captionAt: 'top', captions: [{ at: 0, text: 'Boards ▾ → Add boards from templates…' }],
-        act: async (h) => { await h.click(btn(h, /Boards/), G(h)); await h.wait(600, G(h)); const a = G(h).locator('button, li', { hasText: /from templates/ }).first(); if(await a.count()){ await h.spot(a, G(h)); await h.glide(a, G(h)); } await h.wait(2000, G(h)); await G(h).keyboard.press('Escape'); } },
+        act: async (h) => { await h.click(boardsMenu(h), G(h)); await h.wait(600, G(h)); const a = G(h).locator('button, li', { hasText: /from templates/ }).filter({ visible: true }).first(); if(await a.count()){ await h.spot(a, G(h)); await h.glide(a, G(h)); } await h.wait(2000, G(h)); await boardsMenu(h).click(); } },
       { id: 'name', seconds: 6, card: { kind: 'statement', lines: ['Rectangles found by name,', 'in any model.'], bits: [] } },
     ],
     learned: ['Attach a board to a template', 'It comes with every copy', 'Try it before adding'] },
