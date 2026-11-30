@@ -127,7 +127,12 @@ const EPISODES = [
     hook: { lines: ['Sliders and bars,', 'from code too.'], bits: ['fmGraph.', 'addBar', 'addSlider'] },
     scenes: [
       { id: 'open', seconds: 8, captions: [{ at: 0, text: 'Open fmGraph with the model.' }],
-        act: async (h) => { await h.openWindow('openFmGraph', 'graph'); await h.pages.graph.waitForFunction(() => window.fmGraph && fmGraph.rectangles().length > 0); } },
+        act: async (h) => {
+          await h.openWindow('openFmGraph', 'graph');
+          await h.pages.graph.waitForFunction(() => window.fmGraph && fmGraph.rectangles().length > 0 && fmGraph.boards().length > 0);
+          // An empty board, so the script builds it from nothing.
+          await h.pages.graph.evaluate(() => { const b = fmGraph.board(); (b.items || []).forEach(w => fmGraph.remove(w.id)); (b.sliders || []).forEach(x => fmGraph.remove(x.id)); });
+        } },
       { id: 'code', seconds: 13, card: { kind: 'code', title: 'Console (F12), in fmGraph', lines: [
         "fmGraph.addBar('Revenue');",
         "const s = fmGraph.addSlider('Price', { min: 6, max: 18 });",
