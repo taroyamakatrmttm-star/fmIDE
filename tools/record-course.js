@@ -28,11 +28,13 @@ const { recordPace } = require('./record-tutorials.js');
 const OUT = path.join(F.ROOT, 'videos', 'course');
 
 // What an episode's scenes are given: the pages, the person's pace, and the gestures.
-function helpers(page, context, P0){
+function helpers(page, context, P0, tmp){
   const pages = { fmIDE: page };
+  // What scenes leave for the cards after them (data.sheet: the workbook ExcelExporter wrote).
+  const data = {};
   const wait = (ms, pg = page) => pg.waitForTimeout(ms);
   const h = {
-    page, pages, P: P0, wait,
+    page, pages, P: P0, wait, data, tmp,
     // Runs a function in fmIDE (or another page): `h.fm(() => fm.nodes())`.
     fm: (fn, arg, pg = page) => pg.evaluate(fn, arg),
     // A ring round what is about to be pressed.
@@ -84,6 +86,34 @@ function helpers(page, context, P0){
       }
       await P0.press(page, 'Enter');
     },
+    // An operator from the Insert tab's own button (Insert Operator ×, max, if…).
+    async insertOp(sym){
+      const id = await page.evaluate((sym) => {
+        const c = fm.commands().find(c => /^insertOp\d+$/.test(c.id) && (c.label === 'Insert Operator ' + sym || c.label.startsWith('Insert Operator ' + sym + ' (')));
+        return c ? c.id : null;
+      }, sym);
+      if(!id) throw new Error('course: no Insert Operator command for ' + sym);
+      await h.command(id);
+    },
+    // ExcelExporter's ⬇ Generate .xlsx; the first tab's cells kept for a sheet card (data.sheet),
+    // the row `name`'s first formula picked. A formula's number is fmIDE's own (Excel writes none).
+    async generate(name){
+      const x = pages.excel;
+      await x.locator('#afterLoad').waitFor();
+      const [dl] = await Promise.all([x.waitForEvent('download'), h.click(x.locator('#btnGenerate'), x)]);
+      const file = path.join(tmp, 'course-' + Date.now() + '.xlsx');
+      await dl.saveAs(file);
+      const values = await page.evaluate(() => {
+        const out = {};
+        fm.nodes().filter(n => n.type === 'value').forEach(n => {
+          const nm = String(n.text || '').split('\n')[0];
+          out[nm] = [];
+          for(let p = 1; p <= 60; p++){ try{ out[nm].push(fm.getValue('#' + n.id, p)); } catch(e){ break; } }
+        });
+        return out;
+      });
+      data.sheet = await require('./record-ad.js').readSheet(file, values, name);
+    },
     async addOperator(sym){
       await h.command('addOperator');
       await h.click(page.locator('.op-picker button').filter({ hasText: new RegExp('^' + sym.replace(/[+*^]/g, '\\$&') + '$') }).first());
@@ -123,6 +153,16 @@ async function prepare(h, e){
     await page.waitForFunction((n) => fm.canvases().length === 1 && JSON.stringify(fm.canvases()).includes(n), doc.canvas);
   }
   if(typeof e.setup === 'function') await e.setup(h);
+  // The canvas at the episode's zoom (sections from B: 125%, so the boxes read on a phone), its
+  // top-left corner in view.
+  if(e.zoom && e.zoom !== 1){
+    await page.evaluate((z) => {
+      const v = document.getElementById('viewport');
+      const now = () => parseFloat(getComputedStyle(v).getPropertyValue('--zoom')) || 1;
+      for(let i = 0; i < 12 && now() < z - 0.001; i++) fm.command('zoomIn');
+    }, e.zoom);
+    await page.evaluate(() => { const v = document.getElementById('viewport'); v.scrollLeft = 0; v.scrollTop = 0; });
+  }
   await page.mouse.move(P.APP_SIZE.width / 2, P.APP_SIZE.height / 2);
   await page.waitForTimeout(500);
 }
@@ -131,10 +171,12 @@ async function filmEpisode(browser, e, out){
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fmide-course-'));
   const cut = {};
   const parts = C.partsOf(e);
+  let data = {};
   const { context, blocked, filmOf } = await F.filmingContext(browser, tmp, {}, require('./record-tutorials.js').POINTER, P.APP_SIZE, P.OVERLAY_SCRIPT);
   try{
     const page = await context.newPage();
-    const h = helpers(page, context, recordPace());
+    const h = helpers(page, context, recordPace(), tmp);
+    data = h.data;
     await prepare(h, e);
     for(const p of parts.filter(p => p.scene)){
       const pg = h.pages[p.scene.on || 'fmIDE'];
@@ -154,7 +196,7 @@ async function filmEpisode(browser, e, out){
   }
   if(blocked.length) throw new Error('record-course: ' + e.id + ' tried to reach the network: ' + blocked.join(', '));
   // The cards, each on its own page.
-  const cards = await F.filmingContext(browser, tmp, Object.fromEntries(parts.filter(p => p.card).map(p => [p.id + '.html', P.cardPage(p.card)])), '', P.CARD_SIZE);
+  const cards = await F.filmingContext(browser, tmp, Object.fromEntries(parts.filter(p => p.card).map(p => [p.id + '.html', P.cardPage(p.card, data)])), '', P.CARD_SIZE);
   try{
     for(const p of parts.filter(p => p.card)){
       const page = await cards.context.newPage();
