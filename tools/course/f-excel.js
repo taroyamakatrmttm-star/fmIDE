@@ -226,7 +226,7 @@ const EPISODES = [
         act: async (h) => {
           const a = X(h).locator('#sensAnalyses button, #sensAnalyses li').filter({ visible: true }).first(); if(await a.count()) await h.click(a, X(h));
           const en = ex(h, '#cfgSensEnabled'); if(await en.count()) await h.click(en, X(h));
-          const pick = ex(h, '#sensOutputPick'); if(await pick.count()){ await h.spot(pick, X(h)); await pick.selectOption({ label: 'Profit' }).catch(() => {}); }
+          const pick = ex(h, '#sensOutputPick'); if(await pick.count()){ await h.spot(pick, X(h)); const v = await pick.evaluate((sel) => { const o = [...sel.options].find(o => /Profit/.test(o.textContent)); return o ? o.value : null; }); if(v !== null) await pick.selectOption(v, { timeout: 3000 }).catch(() => {}); }
           await h.wait(600, X(h));
           const all = ex(h, '#btnSensAddAllVars'); if(await all.count()) await h.click(all, X(h));
           await h.wait(1200, X(h));
