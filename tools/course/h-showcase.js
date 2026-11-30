@@ -93,8 +93,7 @@ const EPISODES = [
       { id: 'page', seconds: 8, card: { kind: 'points', title: 'The gallery', lines: ['A card per viewer, with its picture', 'Search, and Grid or List', 'Sections from gallery.json'] } },
       { id: 'open', on: 'viewer', seconds: 11, captions: [{ at: 0, text: 'Open one: the viewer, full screen.' }],
         act: async (h) => { await h.wait(1500, V(h)); await spotV(h, '.slider-widget', 2500); } },
-      { id: 'share', on: 'viewer', seconds: 10, captions: [{ at: 0, text: '⇪ Share link: send the address.' }],
-        act: async (h) => { await spotV(h, 'button:has-text("Share")', 2500); } },
+      { id: 'share', seconds: 10, card: { kind: 'statement', lines: ['In the gallery: ⇪ Share link.', 'Send the address.'], bits: ['🔗'] } },
       { id: 'safe', seconds: 6, card: { kind: 'statement', lines: ['Each viewer connects', 'to nothing at all.'], bits: ['🔒'] } },
     ],
     learned: ['A gallery from a folder', 'Search, grid or list', 'A link to every viewer'] },
@@ -102,7 +101,7 @@ const EPISODES = [
   { id: 'H05', title: 'Simplify a model for a lesson', lessons: ['8.5'], zoom: 1.25, documentFile: 'tests/fixtures/simplify/profit-plan.fmide',
     hook: { lines: ['Teaching step by step?', 'Show only what they’ve learned.'], bits: ['✂', 'Units', '0…10'] },
     scenes: [
-      { id: 'open', seconds: 12, captions: [{ at: 0, text: 'File → Simplify for Inputs…: choose Units, 0 to 10.' }],
+      { id: 'open', seconds: 12, captions: [{ at: 0, text: 'File → Simplify for Inputs…: choose Units.' }],
         act: async (h) => {
           await h.command('simplifyForInputs');
           const box = dialog(h); await box.waitFor();
