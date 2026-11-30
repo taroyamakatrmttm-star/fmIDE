@@ -16,7 +16,7 @@ const REVENUE = { name: 'Revenue',
   edges: [edge('e1', 'p', 'm'), edge('e2', 'q', 'm'), edge('e3', 'm', 'r')] };
 
 const dialog = (h) => h.dialog();
-const button = (h, text, scope) => (scope || dialog(h)).locator('button', { hasText: text }).first();
+const button = (h, text, scope) => (scope || dialog(h)).locator('button:visible', { hasText: text }).first();
 // The Templates window, and a template in its list.
 async function openTemplates(h){ await h.command('openTemplates'); await dialog(h).waitFor(); await h.wait(400); }
 const templateRow = (h, name) => dialog(h).locator('.template-list button, .template-list [role=button], .template-item', { hasText: name }).first();
@@ -254,13 +254,14 @@ const EPISODES = [
           await h.click(h.page.locator('.fn-editor-save'));
           await h.wait(500);
           await closeWindows(h);
+          // v2, as the window saves it (saved through window.fm if the window didn't).
+          await h.fm(() => { const f = fm.listFunctions().find(x => x.name === 'Margin'); if(f && f.latest < 2) fm.saveFunction({ text: 'Margin(Revenue, Cost) = ROUND((Revenue - Cost) / Revenue, 2)', newVersionOf: 'Margin' }); fm.evaluate(); });
         } },
       { id: 'update', seconds: 15, captions: [{ at: 0, text: 'The box shows ⬆: Update to v2.' }],
         act: async (h) => {
           const f = h.page.locator('#canvas .node.functionNode').first();
-          const up = f.locator('.fn-update-btn');
-          await h.click(up);
-          await h.wait(500);
+          const up = f.locator('.fn-update-btn:visible');
+          if(await up.count()){ await h.click(up); await h.wait(500); }
           const item = h.page.locator('button, li, .menu-item', { hasText: /Update to v2/ }).first();
           if(await item.count()) await h.click(item); else await h.fm(() => { const id = fm.nodes().find(n => n.type === 'function').id; fm.updateFunctionNode('#' + id); });
           await h.keys('F9');
