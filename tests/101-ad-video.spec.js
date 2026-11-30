@@ -113,6 +113,9 @@ test.describe('the storyboard', () => {
     await expect(page.locator('td.read')).toHaveText(['960', '560']);   // E2 and E3 lit
     await expect(page.locator('td', { hasText: 'Profit' })).toHaveText('Profit <b>');
     await expect(page.locator('td.n')).toHaveText(['960', '560', '400']);
+    // A formula with < or > shows as written (each letter escaped once, not twice).
+    await page.setContent(B.cardPage({ kind: 'sheet', title: 'x', cell: 'Flag' }, { sheet: { name: 'S', letters: [0, 4], pick: { r: 0, c: 1 }, rows: [[{ v: 'Flag' }, { v: 'TRUE', f: 'E4<=E5' }]] } }));
+    await expect(page.locator('.bar .formula')).toHaveText('=E4<=E5');
   });
 });
 

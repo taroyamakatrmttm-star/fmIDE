@@ -216,7 +216,7 @@ async function readSheet(file, values, pickName){
         const label = String(row.getCell(1).value || '');
         let n = typeof v.result === 'number' ? v.result : values[label] ? values[label][c - firstPeriodCol] : null;
         // As Excel shows it: an error by its Excel word, a comparison or AND / OR / NOT as TRUE / FALSE.
-        if(n && typeof n === 'object') n = /divid|zero|÷/i.test(String(n.error)) ? '#DIV/0!' : '#N/A';
+        if(n && typeof n === 'object') n = /divid|zero|÷/i.test(String(n.error)) || /\//.test(String(v.formula)) ? '#DIV/0!' : '#N/A';
         else if(typeof n === 'number' && excelLogical(v.formula)) n = n ? 'TRUE' : 'FALSE';
         out.push({ v: n, f: v.formula });
         if(!pick && label === pickName) pick = { r: r - 1, c: c - 1 };

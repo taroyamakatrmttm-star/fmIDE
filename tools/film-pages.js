@@ -63,7 +63,7 @@ function sheetCard(c, sheet){
   return page(
     '<div class="title">' + esc(c.title) + '</div>' +
     '<div class="book"><div class="bar"><span class="ref">' + esc(letter(pick.c) + (pick.r + 1)) + '</span><span class="fx">fx</span><span class="formula">' +
-      esc('=' + String(picked.f || '')).split('').map((ch, i) => '<i style="animation-delay:' + (2.0 + i * 0.06).toFixed(2) + 's">' + ch + '</i>').join('') +
+      Array.from('=' + String(picked.f || '')).map((ch, i) => '<i style="animation-delay:' + (2.0 + i * 0.06).toFixed(2) + 's">' + esc(ch) + '</i>').join('')   /* each letter escaped, after the split */ +
     '</span></div><table>' + head + body + '</table><div class="tab">' + esc(sheet.name) + '</div></div>',
     '.title{position:absolute;top:34px;left:0;right:0;text-align:center;font-weight:700;font-size:44px;letter-spacing:-.01em;opacity:0;animation:up .5s .1s ease-out forwards}' +
     '.book{position:absolute;left:60px;right:60px;top:120px;bottom:40px;background:#fff;color:#111827;border-radius:14px;overflow:hidden;box-shadow:0 20px 60px #0008;animation:fade .4s ease-out}' +
