@@ -21,6 +21,8 @@ const DOC = { name: 'Profit.fmide', periods: ['2027', '2028', '2029'], canvas: '
 const G = (h) => h.pages.graph;
 const g = (h, sel) => G(h).locator(sel).first();
 const api = (h, fn, arg) => G(h).evaluate(fn, arg);
+// Adds a chart and brings it into view (a new chart goes below the others, off the screen).
+const addChartShown = async (h, fn) => { await api(h, fn); await G(h).locator('.widget').last().scrollIntoViewIfNeeded().catch(() => {}); await h.wait(300, G(h)); };
 const spotG = async (h, sel, ms = 900) => { const l = G(h).locator(sel).filter({ visible: true }).first(); if(await l.count()){ await h.spot(l, G(h)); await h.glide(l, G(h)); } await h.wait(ms, G(h)); };
 const btn = (h, text) => G(h).locator('button', { hasText: text }).filter({ visible: true }).first();
 const spotBtn = async (h, text, ms = 900) => { const b = btn(h, text); if(await b.count()){ await h.spot(b, G(h)); await h.glide(b, G(h)); } await h.wait(ms, G(h)); };
@@ -81,12 +83,12 @@ const EPISODES = [
       { id: 'columns', on: 'graph', seconds: 12, captionAt: 'top', captions: [{ at: 0, text: '+ Chart → Columns: groups stacked per year.' }],
         act: async (h) => {
           await spotBtn(h, /\+ Chart/, 500);
-          await api(h, () => fmGraph.addChart({ layout: 'columns', title: 'In and out', groups: [{ name: 'In', parts: ['Revenue'] }, { name: 'Out', parts: ['Costs', 'Profit'] }], check: true }));
+          await addChartShown(h, () => fmGraph.addChart({ layout: 'columns', title: 'In and out', groups: [{ name: 'In', parts: ['Revenue'] }, { name: 'Out', parts: ['Costs', 'Profit'] }], check: true }));
           await h.wait(2500, G(h));
         } },
       { id: 'flow', on: 'graph', seconds: 12, captionAt: 'top', captions: [{ at: 0, text: 'Waterfall: start, subtract, total.' }],
         act: async (h) => {
-          await api(h, () => fmGraph.addChart({ layout: 'flow', title: 'Revenue to profit', period: 1, steps: [{ rect: 'Revenue', role: 'start' }, { rect: 'Costs', role: 'subtract' }, { rect: 'Profit', role: 'total' }] }));
+          await addChartShown(h, () => fmGraph.addChart({ layout: 'flow', title: 'Revenue to profit', period: 1, steps: [{ rect: 'Revenue', role: 'start' }, { rect: 'Costs', role: 'subtract' }, { rect: 'Profit', role: 'total' }] }));
           await h.wait(2500, G(h));
         } },
       { id: 'move', on: 'graph', seconds: 11, captionAt: 'top', captions: [{ at: 0, text: 'Move Price: both charts follow.' }],
@@ -101,10 +103,10 @@ const EPISODES = [
     scenes: [
       openScene(undefined, (h) => fresh(h, { sliders: [['Quantity', { mode: 'shift', min: -50, max: 50 }]] })),
       { id: 'lines', on: 'graph', seconds: 13, captionAt: 'top', captions: [{ at: 0, text: 'Lines: Revenue and Profit, year by year.' }],
-        act: async (h) => { await api(h, () => fmGraph.addChart({ layout: 'lines', title: 'Trend', lines: ['Revenue', 'Profit'] })); await h.wait(1500, G(h)); await drag(h, 'Quantity', 30); await h.wait(1200, G(h)); } },
+        act: async (h) => { await addChartShown(h, () => fmGraph.addChart({ layout: 'lines', title: 'Trend', lines: ['Revenue', 'Profit'] })); await h.wait(1500, G(h)); await drag(h, 'Quantity', 30); await h.wait(1200, G(h)); } },
       { id: 'free', on: 'graph', seconds: 15, captionAt: 'top', captions: [{ at: 0, text: 'Free: pieces where you put them, on any column.' }],
         act: async (h) => {
-          await api(h, () => fmGraph.addChart({ layout: 'free', title: 'Free', period: 1, pieces: [{ name: 'Revenue', column: 0, sits: { on: 'zero' }, parts: ['Revenue'] }, { name: 'Costs', column: 1, sits: { on: 'top', of: 0 }, minus: true, parts: ['Costs'] }, { name: 'Profit', column: 2, sits: { on: 'zero' }, parts: ['Profit'] }] }));
+          await addChartShown(h, () => fmGraph.addChart({ layout: 'free', title: 'Free', period: 1, pieces: [{ name: 'Revenue', column: 0, sits: { on: 'zero' }, parts: ['Revenue'] }, { name: 'Costs', column: 1, sits: { on: 'top', of: 0 }, minus: true, parts: ['Costs'] }, { name: 'Profit', column: 2, sits: { on: 'zero' }, parts: ['Profit'] }] }));
           await h.wait(3000, G(h));
         } },
       { id: 'tidy', seconds: 7, card: { kind: 'points', title: 'The Free chart', lines: ['Drag a piece to another column', 'Stack it on another’s top', 'Tidy, align, distribute'] } },
@@ -174,7 +176,7 @@ const EPISODES = [
       { id: 'play', on: 'graph', seconds: 14, captionAt: 'top', captions: [{ at: 0, text: '▶ Play from Low to High: a smooth swing.' }],
         act: async (h) => { await api(h, () => { fmGraph.setPlayMotion(true); fmGraph.play({ from: 'Low price', to: 'High price' }); }); await h.wait(8000, G(h)); await api(h, () => fmGraph.stopPlay()); } },
       { id: 'wf', on: 'graph', seconds: 9, captionAt: 'top', captions: [{ at: 0, text: 'A scenario waterfall: each one’s effect.' }],
-        act: async (h) => { await api(h, () => fmGraph.addChart({ layout: 'scenarios', title: 'Scenarios', period: 1, outputs: ['Profit'] })); await h.wait(2500, G(h)); } },
+        act: async (h) => { await addChartShown(h, () => fmGraph.addChart({ layout: 'scenarios', title: 'Scenarios', period: 1, outputs: ['Profit'] })); await h.wait(2500, G(h)); } },
       { id: 'gif', seconds: 6, card: { kind: 'statement', lines: ['🎞 Save the swing', 'as a GIF to share.'], bits: ['🎞'] } },
     ],
     learned: ['Save slider positions as scenarios', 'Play swings between two', 'A waterfall of scenarios'] },
@@ -185,9 +187,9 @@ const EPISODES = [
     scenes: [
       openScene(undefined, (h) => fresh(h, {})),
       { id: 'tornado', on: 'graph', seconds: 15, captionAt: 'top', captions: [{ at: 0, text: 'Tornado: each input ±10%, biggest swing first.' }],
-        act: async (h) => { await spotBtn(h, /\+ Chart/, 400); await api(h, () => fmGraph.addChart({ layout: 'tornado', title: 'What drives Profit', output: 'Profit', period: 1 })); await h.wait(3000, G(h)); } },
+        act: async (h) => { await spotBtn(h, /\+ Chart/, 400); await addChartShown(h, () => fmGraph.addChart({ layout: 'tornado', title: 'What drives Profit', output: 'Profit', period: 1 })); await h.wait(3000, G(h)); } },
       { id: 'spider', on: 'graph', seconds: 13, captionAt: 'top', captions: [{ at: 0, text: 'Spider: the same, as lines through the base.' }],
-        act: async (h) => { await api(h, () => fmGraph.addChart({ layout: 'spider', title: 'Spider', output: 'Profit', period: 1 })); await h.wait(3000, G(h)); } },
+        act: async (h) => { await addChartShown(h, () => fmGraph.addChart({ layout: 'spider', title: 'Spider', output: 'Profit', period: 1 })); await h.wait(3000, G(h)); } },
       { id: 'edit', seconds: 7, card: { kind: 'points', title: 'Edit chart', lines: ['Choose the output and period', '% or amount, Low and High', 'Add, reorder, remove inputs'] } },
       { id: 'excel', seconds: 6, card: { kind: 'statement', lines: ['And in Excel,', 'as a live analysis.'], bits: ['📊'] } },
     ],
