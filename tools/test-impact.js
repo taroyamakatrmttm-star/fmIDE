@@ -77,6 +77,11 @@ const TOOL_INPUTS = {
   'tools/build-gallery.js': ['src/library/style.css', 'src/gallery/gallery.css', 'src/gallery/gallery.js'],
   'tools/video-scripts.js': ['src/help/fmide-tutorials.js'],
   'tools/record-tutorials.js': [APP_PAGES.fmIDE, APP_PAGES.ExcelExporter, APP_PAGES.fmGraph],
+  'tools/record-ad.js': [APP_PAGES.fmIDE, APP_PAGES.ExcelExporter, APP_PAGES.fmGraph],
+  'tools/film.js': [APP_PAGES.fmIDE, APP_PAGES.ExcelExporter, APP_PAGES.fmGraph, APP_PAGES.fmViewer],
+  // The course's episodes, one file per section, loaded by name (SECTIONS), with what they load:
+  // the shared calculation (section B's numbers) and the sample files they open.
+  'tools/course.js': ['tools/course/', 'src/shared/ir.js', 'tests/fixtures/excel-import/', 'tests/fixtures/viewer/', 'tests/fixtures/simplify/'],
   'tools/bench-calc.js': [APP_PAGES.fmIDE, APP_PAGES.ExcelExporter, APP_PAGES.fmGraph],
   'tools/test-parts.js': ['tests/test-durations.json'],
   // The batch of showcase viewers (phase V5): the viewer's page and ExcelExporter, driven for the
@@ -317,6 +322,10 @@ function reachOf(file, opts){
     if(![...m.tests.values()].some(l => l.has(file))) return { full: 'a tool the map doesn\'t know' };
     return { reach: [file], how: 'a tool' };
   }
+  // A file a tool reads by name (TOOL_INPUTS), such as the course's episodes in tools/course/:
+  // it reaches the tests that run that tool.
+  const reader = Object.entries(TOOL_INPUTS).find(([, ins]) => ins.some(p => p.endsWith('/') && under(file, p)));
+  if(reader && file.startsWith('tools/') && exists(file)) return { reach: [file], how: 'read by ' + reader[0] };
   return { full: 'a file the map doesn\'t know' };
 }
 

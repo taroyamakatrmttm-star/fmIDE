@@ -2,6 +2,21 @@
 
 Notable changes before this repository existed (recorded from the development history). From here on, Git keeps the detail.
 
+## The video course: sections B to H
+- The rest of the course, 97 episodes in the same style: **B** every operator (an overview, then one per operator, each ending on the real Excel formula), **C** building bigger (canvases, aliases, blocks, plugs, building faster, zoom, the canvas look, units, a tablet and a phone), **D** reusing your work (templates, recipes, functions, library packs), **E** macros and scripting, **F** ExcelExporter and importing an Excel model, **G** fmGraph, **H** fmShowcase. 108 episodes, about 1 h 49 min; every lesson of the manual has one. From section B the canvas is filmed at 125 %.
+- Tests: group 102 (now: every lesson and every operator has an episode; each operator episode's numbers); group 74 (the course's episode files in the map).
+
+## The video course: section A (phase 1)
+- `npm run record-course` films a course of short videos from the real apps, made like the advert: a hook, the title, the apps at a person's pace with big captions, a ring round what is pressed and the keys as keycaps, then "You just saw" and "Next". Section A, *Start here*, is 11 episodes of about a minute: the four apps, the ribbon and tips, the Command Launcher, Help, documents, your settings, the first model, periods and period shifts. The other sections follow, one phase each (`docs/course-brief.md`).
+- Every episode has the same parts and settings, so `npm run record-course -- --join A01-A11` joins episodes into one longer film with chapters, without filming again.
+- The advert's filming engine is now shared (`tools/film.js`, its pages `tools/film-pages.js`); the advert films as before.
+- Tests: group 102 (new); group 101 ran unchanged. Branch `claude/peaceful-johnson-ep23vp`.
+
+## A one-minute advert, filmed from the apps
+- `npm run record-ad` (`tools/record-ad.js`) films a 60-second advert from the real apps, as the tutorial videos are filmed: fmIDE builds a small model while the pointer moves, ExcelExporter writes its workbook (shown as a card drawn from the workbook's own cells and formulas), fmGraph's sliders move the bars, the showcase viewer runs on a phone held sideways — between animated title cards. No voice: the words are on screen. Writes `videos/ad/fmIDE-ad.mp4` (1920 × 1080), `fmIDE-ad-vertical.mp4` (1080 × 1920), the captions as `.srt` and the storyboard; `--music FILE` adds a track. Needs ffmpeg. The apps are not changed.
+- The storyboard — every segment, its length and its words — is data in `tools/ad-storyboard.js`; `docs/ad-video-brief.md` says how and why. `tools/record-tutorials.js` now also exports its pointer and its pace's `glide`, which the advert reuses.
+- Tests: group 101 (new). Branch `claude/peaceful-johnson-ep23vp`.
+
 ## No negative zero on the canvas
 - A value that rounds to zero in its number format showed a minus sign: −1 × 0 (which is −0), Negatize(0), or a tiny −0.00001 shown with one decimal read `-0.0`, where Excel shows `0.0`. Now every number format (Number, Percent `0.0%`, Currency) writes such a value as zero, with no minus sign; a real negative that still shows a digit (−0.06 shown as `-0.1`) keeps its sign. The canvas's number formats have no sections, so fmIDE has no separate zero section to show; an Excel code such as `#,##0.0;(#,##0.0)` is ExcelExporter's and Excel's own.
 - In `formatByNumberFormat` (`src/shared/number-format.js`), so fmIDE's canvas and the showcase viewer's Logic view both follow it; fmGraph's numbers (the board engine's `fmtNum` / `fmtDiff`, which the viewer's Board uses too) and fmIDE's phone Inputs and Watch (`21b-phone.js`) no longer write `−0` for a value or a change that rounds to zero.

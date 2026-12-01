@@ -41,6 +41,8 @@ One command runs every check, locally and on GitHub (`.github/workflows/tests.ym
 | `npm run test:touch-excel` | ExcelExporter's Tree view by finger: the row menu by press and hold, choosing several rows, double-tap to rename; a tap on "← Back to fmIDE" |
 | `npm run test:help` | Help (step 10): groups 31 to 35 — the panel, a sentence for every command, topics and their links, search, the Command Launcher, the ribbon's tips, the "?" on windows, Help in the touch menu, ExcelExporter's Help panel, every tutorial played through, practice mode, the welcome card, tablet size, no network, the site's help pages, the tutorial videos' scripts and recording, the panel's width (group 42) and What's new (group 43) |
 | `npm run test:videos` | the tutorial videos' scripts and captions, and one real recording (To Excel, about 2 minutes) |
+| `npm run test:course` | the video course (group 102): its episodes, joining, the cards, and one real film (about 2 minutes; needs ffmpeg, skipped without it) |
+| `npm run test:ad` | the one-minute advert (group 101): its storyboard, and one real film (about 2 minutes; needs ffmpeg, skipped without it) |
 | `npm run test:module-layouts` | ExcelExporter remembering each module's layout (step 11b) |
 | `npm run test:template-attachments` | a template's Excel layout carried by fmIDE, packs and the checker (step 11c-1) |
 | `npm run test:template-layouts` | ExcelExporter using a template's attached layout (step 11c-2) |
