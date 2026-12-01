@@ -6,6 +6,9 @@
 // - Joining: the first hook, every title, the last "next"; choosing episodes by id, range and
 //   section; the captions of parts put end to end.
 // - The cards: plain pages that load nothing, their words escaped.
+// - The YouTube kit (tools/course-youtube.js): every episode and the advert within YouTube's
+//   limits (title, description, tags, no < or >), in its section's playlist, every lesson linked
+//   to its anchor on the manual's pages; the files written, the owner's links never overwritten.
 // - The recorder (tools/record-course.js), for real when ffmpeg is installed (skipped with a
 //   message otherwise): one episode filmed — 1920 × 1080, its length, a sound track, its parts
 //   kept with their record, captions and script — and joined on its own to the same length.
@@ -165,6 +168,50 @@ test('the cards: plain pages that load nothing, their words escaped', () => {
   expect(t).toContain('a &amp; b');
   expect(P.cardPage({ kind: 'points', section: 'Q', lines: ['<i>'] })).toContain('&lt;i&gt;');
   expect(P.cardPage({ kind: 'next', title: '"q"' })).toContain('&quot;q&quot;');
+});
+
+test.describe('the YouTube kit', () => {
+  const Y = require('../tools/course-youtube.js');
+  test('every video within YouTube\'s limits, in its playlist, its lessons linked', () => {
+    const k = Y.kit();
+    expect(Y.problems(k)).toEqual([]);
+    expect(k.episodes.map(x => x.id)).toEqual(all.map(e => e.id));
+    expect(k.playlists.map(p => p.section)).toEqual(C.SECTIONS.map(s => s.id));
+    expect(k.playlists.flatMap(p => p.episodes)).toEqual(all.map(e => e.id));
+    // A sign YouTube refuses is written as its wide form; the words are otherwise the episode's.
+    const lt = k.episodes.find(x => x.title.includes('＜'));
+    expect(lt, 'an operator with < in its title').toBeTruthy();
+    expect(Y.tube('A <= B, C > D')).toBe('A ＜= B, C ＞ D');
+    // Each lesson's link is a manual page and an anchor that page has.
+    for(const [n, l] of Object.entries(k.lessons)){
+      expect(l.anchor, n).toMatch(/^[a-z0-9-]+$/);
+      const text = fs.readFileSync(path.join(ROOT, 'docs', 'manual', l.page + '.md'), 'utf8');
+      expect(text, n).toContain('<a id="' + l.anchor + '"></a>\n## Lesson ' + n + ' — ');
+    }
+    expect(Object.keys(k.lessons).sort()).toEqual([...new Set(all.flatMap(e => e.lessons))].sort());
+    // A word YouTube or the owner would object to is caught.
+    const bad = JSON.parse(JSON.stringify(k));
+    bad.episodes[0].title = 'x'.repeat(101);
+    bad.episodes[1].description += ' <b>';
+    bad.episodes[2].description += ' free';
+    expect(Y.problems(bad)).toEqual([all[0].id + ': the title is over 100 characters', all[1].id + ': < or > (YouTube refuses them)',
+      all[2].id + ': says “free” (the owner’s to say; fmGraph’s Free chart is fine)']);
+  });
+
+  test('writes a text per video, the upload list and the links file, never overwriting the links', ({}, testInfo) => {
+    const out = testInfo.outputPath('youtube');
+    const r = Y.writeKit(out);
+    expect(r).toMatchObject({ videos: all.length + 2, playlists: C.SECTIONS.length });
+    const a03 = fs.readFileSync(path.join(out, 'A03.txt'), 'utf8');
+    expect(a03.split('\n')[0]).toBe('A03 ' + all.find(e => e.id === 'A03').title + ' · fmIDE course');
+    expect(a03).toContain('Playlist: fmIDE course A — Start here');
+    expect(a03).toContain('Captions: A03/A03.srt');
+    const csv = fs.readFileSync(path.join(out, 'upload-list.csv'), 'utf8');
+    expect(csv.trim().split('\r\n')).toHaveLength(all.length + 3);
+    fs.writeFileSync(path.join(out, 'video-ids.csv'), 'mine');
+    Y.writeKit(out);
+    expect(fs.readFileSync(path.join(out, 'video-ids.csv'), 'utf8')).toBe('mine');
+  });
 });
 
 test.describe('the recorder', () => {

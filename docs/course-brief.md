@@ -92,3 +92,25 @@ Written and filmed on 30 November 2026 in the cloud session, every episode's fra
 - **Where a caption said more than the screen showed** (Simplify's range, the gallery's Share link, the Inputs tab's links), the words were changed to what is shown.
 
 Not changed here, suggested as tasks of their own: the viewer's "Made with fmIDE" mark covers ▶ Play on a phone held sideways; ExcelExporter's period headers come from its own Settings, not fmIDE's period names.
+
+## Publishing on YouTube
+
+The owner's choices of 1 December 2026: **the 108 episodes one by one, in eight playlists (one per section), plus the advert**, on the project's own YouTube channel; no voice for now; and **the owner's name comes out of the public places first** (the deferred "Before sharing the project" in `docs/decisions.md`), so the videos stay Unlisted, or unpublished, until then.
+
+`npm run course-youtube` (`tools/course-youtube.js`) writes the upload kit into `videos/course/youtube/`, from the episodes themselves: a `.txt` per video (title, description, playlist, tags, file and captions), `upload-list.csv` in order, `README.md` (the steps in YouTube Studio and the eight playlists) and `video-ids.csv`, where each video's link goes once uploaded (never overwritten). The owner uploads in YouTube Studio: YouTube's own interface for programs allows only about six uploads a day, and it needs the channel's sign-in. Titles and descriptions keep within YouTube's limits and write `<` and `>` as `＜` `＞`, which YouTube accepts (group 102).
+
+## Status (1 December 2026)
+
+| | Item | Status |
+|---|---|---|
+| 1 | The advert (`npm run record-ad`) and the course, 108 episodes (`npm run record-course`) | ✅ Merged (#199). Filmed and downloaded by the owner into their own folder; not in Git |
+| 2 | The YouTube upload kit (`npm run course-youtube`) | ✅ Built |
+| 3 | The whole suite (`npm test`) after #199 | Waiting: the owner runs it on their computer (GitHub Actions are off); #199 changed only tools, tests and docs |
+| 4 | `main` pushed to Codeberg | Waiting: the owner (`git push codeberg main`) |
+| 5 | The viewer's "Made with fmIDE" mark covering ▶ Play on a phone held sideways (found in H01/H04) | In progress: its own session and branch |
+| 6 | ExcelExporter's period headers ignoring fmIDE's period names (found in the advert and section B) | In progress: its own session, options first (the owner's decision). If the headers change, the sheet cards of section B and section F's episodes may need filming again |
+| 7 | The owner's name out of the public places (`docs/decisions.md`, "Before sharing the project") | Waiting: the owner; it comes before the videos go public |
+| 8 | Upload to YouTube (kit item 2), Unlisted until item 7 | Waiting: the owner |
+| 9 | H4c, Help's video links, from these episodes (each Help topic and tutorial linked to the episodes of its manual lessons; `src/help/videos.js` keeping YouTube ids) | Next once item 8 gives the links; its plan to be approved first (it changes decision 8's "a video per tutorial") |
+| 10 | A voice-over (each episode's `-script.md` is timed for one), music | Later, the owner's choice; no voice for now |
+| 11 | Saying "free" in the words | The owner's to say; the advert and the kit avoid it (group 101 and 102 check) |

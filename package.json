@@ -75,6 +75,7 @@
     "record-tutorials": "node tools/record-tutorials.js",
     "record-ad": "node tools/record-ad.js",
     "record-course": "node tools/record-course.js",
+    "course-youtube": "node tools/course-youtube.js",
     "make-viewers": "node tools/make-viewers.js"
   },
   "devDependencies": {
