@@ -82,6 +82,8 @@ const TOOL_INPUTS = {
   // The course's episodes, one file per section, loaded by name (SECTIONS), with what they load:
   // the shared calculation (section B's numbers) and the sample files they open.
   'tools/course.js': ['tools/course/', 'src/shared/ir.js', 'tests/fixtures/excel-import/', 'tests/fixtures/viewer/', 'tests/fixtures/simplify/'],
+  // The YouTube kit reads the manual's lessons for their links.
+  'tools/course-youtube.js': ['docs/manual/'],
   'tools/bench-calc.js': [APP_PAGES.fmIDE, APP_PAGES.ExcelExporter, APP_PAGES.fmGraph],
   'tools/test-parts.js': ['tests/test-durations.json'],
   // The batch of showcase viewers (phase V5): the viewer's page and ExcelExporter, driven for the

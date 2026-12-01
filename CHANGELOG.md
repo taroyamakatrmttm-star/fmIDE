@@ -2,6 +2,10 @@
 
 Notable changes before this repository existed (recorded from the development history). From here on, Git keeps the detail.
 
+## The video course on YouTube: the upload kit
+- `npm run course-youtube` writes `videos/course/youtube/`: for every episode and the advert, the title, description (its hook, what it shows, its manual lessons linked, the next episode) and tags to paste into YouTube Studio, its playlist (one per section), the file and captions to upload; an upload list in order, and `video-ids.csv` for the links once uploaded (the Help links, H4c, are made from them). Nothing is uploaded by the tool.
+- Tests: group 102 (the kit within YouTube's limits, every lesson linked); group 74 (the tool in the map).
+
 ## The video course: sections B to H
 - The rest of the course, 97 episodes in the same style: **B** every operator (an overview, then one per operator, each ending on the real Excel formula), **C** building bigger (canvases, aliases, blocks, plugs, building faster, zoom, the canvas look, units, a tablet and a phone), **D** reusing your work (templates, recipes, functions, library packs), **E** macros and scripting, **F** ExcelExporter and importing an Excel model, **G** fmGraph, **H** fmShowcase. 108 episodes, about 1 h 49 min; every lesson of the manual has one. From section B the canvas is filmed at 125 %.
 - Tests: group 102 (now: every lesson and every operator has an episode; each operator episode's numbers); group 74 (the course's episode files in the map).

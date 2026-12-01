@@ -1379,6 +1379,7 @@ The episodes (`tools/course.js`, `tools/course/*.js`) in Node; one real film (`t
 - **Joining**: A01–A03 keep A01's hook, three titles, three "you just saw", A03's next, the length of the three less two hooks and two nexts; one episode joined alone is itself. Choosing: an id, a range, a section, all, in the course's order; `A99`, `A05-A02` and `Z` refused by name. Captions end to end: each until the next, a line carried on once; the `.srt` text.
 - **The list**: the course's Markdown names every episode with its length and the count.
 - **The cards**: plain pages (doctype, no script, link, `@import`, `url(`, `http` or handler) with their words escaped.
+- **The YouTube kit** (`tools/course-youtube.js`): every episode and the advert within YouTube's limits (title ≤ 100, description ≤ 5000, tags ≤ 500 characters, no `<` or `>`, written `＜` `＞`), none saying "free" (fmGraph's Free chart allowed); the eight playlists in section order holding every episode once; every lesson's link a manual page and the anchor before its heading; a wrong title, `<` and "free" each named. Written: a text per video (title first, playlist, captions), the upload list (a row per video), and `video-ids.csv` never overwritten.
 - **The film** (ffmpeg): A03 filmed — 1920 × 1080, its length, a sound track; `parts.json` (kind `fmIDE-course-parts`) listing every part, each clip there; each scene's captions said in order; the `.srt`, the script and `course.md`; joined alone, the same length and its chapter at 0:00.
 
 ## Deliverable

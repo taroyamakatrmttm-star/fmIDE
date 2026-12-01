@@ -8,9 +8,9 @@ Started 18 October 2026 from the brainstorm at the start of step 20 and the idea
 
 ## Status (19 October 2026)
 
-- **Build order:** steps 1–20 are done (H4c, the video links, waits on the owner's recordings). The owner chooses the next step.
+- **Build order:** steps 1–20 are done (H4c, the video links, will use the video course's episodes once uploaded to YouTube). The owner chooses the next step.
 - **Since step 20** (18–19 October 2026, outside the build order, each its own pull request merged once green): the Excel import refined (#165–#177, #186, #190), the Inputs tab's sensitivity and sliders easier to read (#179, #180), fmGraph's slider range, rectangle search, shared period, goal seek and lines charts (#181, #182, #184, #187, #188), the library's readable pack file name (#189), and this file (#183, #185). The full list is section 3.
-- **Waiting on the owner:** H4c's recordings; the owner's name out of the public places before the project is shared or advertised.
+- **Waiting on the owner:** the rename below, then the course's upload to YouTube, whose links H4c (Help's video links) will use (`docs/course-brief.md`, "Status"); the owner's name out of the public places before the project is shared or advertised.
 - **Ready to start, a medium step each, with a choice for the owner:** headings visible in fmIDE (a file-format change), numbers inside formulas on fmIDE's canvas (the shared calculation), lookups in the Excel import, the scenario waterfall in Excel.
 - **The larger product ideas** (section 1), each worth a brief first; the brainstorm recommended G1, the playable single file, next.
 
@@ -79,13 +79,13 @@ Tilt to sweep a slider; a phone tutorial; receiving a `.fmide` from another app'
 ### Already agreed, waiting for a session (`docs/decisions.md`)
 
 - **Faster tests**, ongoing, never by checking less.
-- **H4c, the video links**, waiting on the owner's recordings.
+- **H4c, the video links**, to use the video course's episodes once they are on YouTube (the owner's choice of 1 December 2026).
 
 ## 3. Built or dropped
 
 | Idea | Outcome |
 |---|---|
-| The video course, ad-style episodes in learning order (29 November 2026) | Phase 1 built (section A, 11 episodes): `npm run record-course`, `docs/course-brief.md`; branch `claude/peaceful-johnson-ep23vp` |
+| The video course, ad-style episodes in learning order (29 November 2026) | Built: 108 episodes, sections A–H (#199, 1 December 2026), and the YouTube upload kit (`npm run course-youtube`); publishing waits on the rename (`docs/course-brief.md`, "Status") |
 | A one-minute advert, filmed from the apps (29 November 2026) | Built: `npm run record-ad`, `docs/ad-video-brief.md`; branch `claude/peaceful-johnson-ep23vp` |
 | The showcase viewer (G1+) | Built: phases V1–V6, branches `claude/viewer-v1` to `claude/viewer-v6` (29 October 2026); `docs/viewer-brief.md` |
 | Import an existing Excel model (brainstorm #2) | Built: step 20, pull requests #158–#166, follow-ups #168–#177 |
