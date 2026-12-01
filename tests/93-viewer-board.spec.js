@@ -674,6 +674,64 @@ test('a phone held sideways: the bars on the left, the sliders\' list on the rig
   await context.close();
 });
 
+// The "Made with fmIDE" mark sat over ▶ Play on a short window (844 × 390, the video course's
+// and the advert's phone held sideways): it floated at the foot of the window and the Board's side
+// scrolled under it (1 December 2026). Now it covers no control, wherever the side is scrolled.
+test('the mark covers no control on a short window: ▶ Play, the sliders and the buttons stay clear wherever the side is scrolled', async ({ browser }) => {
+  const SHORT = {
+    'phone sideways, as filmed': { viewport: { width: 844, height: 390 } },
+    'phone sideways': { viewport: { width: 844, height: 390 }, screen: { width: 844, height: 390 }, hasTouch: true, isMobile: true },
+    'phone upright': { viewport: { width: 390, height: 844 }, screen: { width: 390, height: 844 }, hasTouch: true, isMobile: true },
+    'computer': { viewport: { width: 1400, height: 900 } },
+    'Both, a short window': { viewport: { width: 1280, height: 600 }, both: true },
+  };
+  for(const [screen, options] of Object.entries(SHORT)){
+    const { context, page, errors } = await serve(browser, madeViewer(readFixture('viewer', 'every-widget.showcase.json'), readFixture('viewer', 'every-widget.fmide')), { viewport: options.viewport, screen: options.screen, hasTouch: options.hasTouch, isMobile: options.isMobile });
+    try{
+      if(options.both){ await page.click('#tabBoth'); await page.waitForFunction(() => document.body.classList.contains('both')); }
+      await expect(page.locator('#btnPlay'), screen).toBeAttached();
+      // At every scroll of the Board's side (and the page's), the mark's box meets no control's.
+      const overlaps = await page.evaluate(() => {
+        const mark = document.getElementById('mark'), r = mark.getBoundingClientRect();
+        if(r.width === 0 || r.height === 0) return []; // hidden (a phone's Board): nothing covered
+        const meet = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+        const controls = [...document.querySelectorAll('#boardView button, #boardView select, #boardView .ps-track, #boardView summary')];
+        // A control's part on the screen: its box cut by every box around it that clips.
+        const shown = (el) => {
+          let b = el.getBoundingClientRect(); b = { left: b.left, right: b.right, top: b.top, bottom: b.bottom };
+          for(let p = el.parentElement; p && p !== document.body; p = p.parentElement){
+            if(getComputedStyle(p).overflow === 'visible') continue;
+            const c = p.getBoundingClientRect();
+            b = { left: Math.max(b.left, c.left), right: Math.min(b.right, c.right), top: Math.max(b.top, c.top), bottom: Math.min(b.bottom, c.bottom) };
+          }
+          return b;
+        };
+        // What a person can scroll: the page, and whatever scrolls on its own (overflow auto or scroll).
+        const scrolls = (e) => /auto|scroll/.test(getComputedStyle(e).overflowY);
+        const scrollers = [document.querySelector('.board-side'), document.getElementById('boardView')].filter(scrolls).concat(document.scrollingElement);
+        const found = new Set();
+        for(const s of scrollers){
+          const max = s.scrollHeight - s.clientHeight;
+          for(let y = 0; y <= max + 10; y += 10){
+            s.scrollTop = Math.min(y, max);
+            const m = mark.getBoundingClientRect();
+            for(const c of controls){ const b = shown(c); if(b.right > b.left && b.bottom > b.top && meet(m, b)) found.add(c.id || c.title || c.textContent.trim().slice(0, 20)); }
+          }
+          s.scrollTop = 0;
+        }
+        // ▶ Play brought into view as a finger would scroll to it.
+        document.getElementById('btnPlay').scrollIntoView({ block: 'end' });
+        if(meet(mark.getBoundingClientRect(), shown(document.getElementById('btnPlay')))) found.add('btnPlay');
+        return [...found];
+      });
+      expect(overlaps, screen).toEqual([]);
+      // Still shown where it was shown before: on a computer, and on a phone held sideways as filmed.
+      if(!options.isMobile) await expect(page.locator('#mark'), screen).toBeVisible();
+      expect(errors).toEqual([]);
+    } finally { await context.close(); }
+  }
+});
+
 test('a slider row takes its rectangle\'s colour: the filled bar, a pale one darkened, the stripe exact', async ({ browser }) => {
   const showcase = readFixture('viewer', 'every-widget.showcase.json');
   showcase.boards.colours = showcase.boards.colours.concat([

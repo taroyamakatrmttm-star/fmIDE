@@ -11,7 +11,7 @@ A **showcase viewer** is one web page made from your model. Anyone can open it i
 | [8.1 Make a showcase viewer](#showcase-viewer) | File → Make Showcase Viewer…, what goes into the file, making it again | the showcase viewer's phases V1–V3 (branches `claude/viewer-v1`, `claude/viewer-v2`, `claude/viewer-v3`), opening one on an iPhone or iPad (`claude/viewer-ipad-sliders`) |
 | [8.2 Put Excel in a showcase viewer](#showcase-excel) | Include an Excel workbook; a visitor's ⬇ Excel, with their scenario or sliders written in | phase V4 (branch `claude/viewer-v4`) |
 | [8.3 Make many viewers at once](#showcase-many) | Choose for me; `npm run make-viewers` with a recipe naming sliders and bars by name; the report | phase V5 (branch `claude/viewer-v5`) |
-| [8.4 Share viewers in the gallery](#showcase-gallery) | `--pictures` and `--gallery`, `gallery.json`, the site's `/gallery`, its search and Grid / List, sending a link to an iPhone or iPad | phase V6 (branches `claude/viewer-v6`, `claude/gallery-list-search`, `claude/gallery-guide`) |
+| [8.4 Share viewers in the gallery](#showcase-gallery) | `--pictures` and `--gallery`, `gallery.json`, the site's `/gallery`, its search and Grid / List, sending a link to an iPhone or iPad | phase V6 (branches `claude/viewer-v6`, `claude/gallery-list-search`, `claude/gallery-guide`, `claude/viewer-mark-overlap`) |
 | [8.5 Simplify a model for a lesson](#simplify) | File → Simplify for Inputs…: a copy holding only what some inputs move, fixed numbers, Keep anyway; a viewer simplified to its sliders | Simplify for inputs, phases 1 and 2 (branches `claude/simplify-to-sliders-5cfd71`, `claude/simplify-graph-boards`) |
 
 

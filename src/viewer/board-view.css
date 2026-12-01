@@ -100,7 +100,11 @@ body.phone.has-board .card{ bottom:calc(52px + env(safe-area-inset-bottom, 0px))
   body:not(.phone) .board-view{ display:flex; flex-direction:column; overflow:hidden; padding-bottom:8px; }
   body:not(.phone) .board-view > *{ flex:none; }
   body:not(.phone) .board-view > .board{ flex:1 1 auto; min-height:0; grid-template-rows:minmax(0, 1fr); align-items:stretch; }
-  body:not(.phone) .board-side{ min-height:0; overflow-y:auto; padding-bottom:72px; } /* clear of the mark */
+  body:not(.phone) .board-side{ min-height:0; overflow-y:auto; padding-bottom:12px; }
+  /* The mark in a strip of its own under the Board, never floating over it: on a short window
+     (a phone held sideways, 844 × 390) the scrolling side passed under it and hid ▶ Play
+     (1 December 2026). */
+  body:not(.phone).on-board .mark, body.both .mark{ position:static; flex:none; align-self:flex-start; justify-self:start; margin:0 16px 6px; }
   body:not(.phone) .board-side > *{ flex-shrink:0; }
   body:not(.phone) .board-side > .slider-list{ flex:0 1 auto; min-height:min(140px, 100%); }
   body:not(.phone) .board-main{ min-height:0; overflow-y:auto; padding-bottom:40px; }

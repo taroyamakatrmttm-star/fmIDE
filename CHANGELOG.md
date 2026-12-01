@@ -2,6 +2,11 @@
 
 Notable changes before this repository existed (recorded from the development history). From here on, Git keeps the detail.
 
+## fmShowcase: the "Made with fmIDE" mark no longer covers ▶ Play
+- On a short window — a phone held sideways at 844 × 390 as the advert and the video course film the viewer, or a short browser window — the mark floated at the foot of the window and the Board's side scrolled under it, so it sat on ▶ Play (and, scrolled, on Reset, Pin as A or a slider). On the Board, and in Both, it now has a thin strip of its own under the Board and covers nothing; the side no longer needs extra room at its foot for it. On a phone's Board it stays hidden, and on the Logic view it is where it was.
+- In `src/viewer/board-view.css`; fmIDE carries the rebuilt viewer, so viewers made from now on, and the gallery's (rebuilt with today's viewer), have it.
+- Tests: group 93 (a new test that fails without the fix: the mark's box and every control's, at 844 × 390 and four other sizes, at every scroll). Branch `claude/viewer-mark-overlap`.
+
 ## The video course: sections B to H
 - The rest of the course, 97 episodes in the same style: **B** every operator (an overview, then one per operator, each ending on the real Excel formula), **C** building bigger (canvases, aliases, blocks, plugs, building faster, zoom, the canvas look, units, a tablet and a phone), **D** reusing your work (templates, recipes, functions, library packs), **E** macros and scripting, **F** ExcelExporter and importing an Excel model, **G** fmGraph, **H** fmShowcase. 108 episodes, about 1 h 49 min; every lesson of the manual has one. From section B the canvas is filmed at 125 %.
 - Tests: group 102 (now: every lesson and every operator has an episode; each operator episode's numbers); group 74 (the course's episode files in the map).

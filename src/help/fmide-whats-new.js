@@ -12,6 +12,15 @@
 // entry: ids, dates in order, commands and topics that exist.
 // **A change people will notice adds its entry here in the same pull request.**
 const WHATS_NEW = [
+  { id: 'viewer-mark-clear', date: '2026-12-01', title: 'A viewer\'s mark keeps clear of ▶ Play',
+    summary: 'In a showcase viewer on a short screen, the "Made with fmIDE" mark no longer sits on ▶ Play.',
+    what: [
+      'On a short screen, such as a phone held sideways, the small "Made with fmIDE" mark used to float at the bottom of the Board and could cover ▶ Play or another button as the sliders scrolled under it. It now sits in a thin strip of its own under the Board, so it covers nothing.',
+      'Viewers you make from now on have this. Viewers in the gallery get it when the site is next built.',
+    ],
+    why: 'Play is what a visitor presses first, so nothing should sit on top of it.',
+    how: ['Make a viewer with {cmd:makeShowcaseViewer}, open it in a short window and scroll the sliders: the mark stays below the Board.'],
+    see: ['showcase-viewer'] },
   { id: 'no-negative-zero', date: '2026-11-18', title: 'No more -0.0',
     summary: 'A value that rounds to zero in its number format shows as 0.0, as Excel shows it, not -0.0.',
     what: [
