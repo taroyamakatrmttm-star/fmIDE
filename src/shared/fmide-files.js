@@ -15,13 +15,13 @@ export const FILE_FORMATS = {
   'system':               { current: SHARED_FILE_VERSIONS['system'], label: 'system', where: 'File → Load System' },
   'module':               { current: 7, label: 'module',              where: 'File → Load Module' },
   'fmIDE-workspace':      { current: SHARED_FILE_VERSIONS['fmIDE-workspace'], label: 'workspace', where: 'File → Import Workspace' },
-  'fmIDE-templates':      { current: 11, label: 'templates file',      where: 'Templates → Import Templates' },
+  'fmIDE-templates':      { current: 12, label: 'templates file',      where: 'Templates → Import Templates' },
   'fmIDE-functions':      { current: 2, label: 'functions file',      where: 'Functions → Import Functions' },
   'fmIDE-format-presets': { current: 2, label: 'format presets file', where: 'Format Presets → Import Presets' },
   'fmIDE-shortcuts':      { current: 2, label: 'shortcuts file',      where: 'Keyboard Shortcuts → Import Shortcuts' },
   'fmIDE-macros':         { current: 1, label: 'macros file',         where: 'Macro Builder → Import' },
   'fmIDE-preferences':    { current: 1, label: 'preferences file',    where: 'File → Import Preferences' },
-  'fmIDE-library-pack':   { current: 5, label: 'library pack',        where: 'File → Open Library Pack' },
+  'fmIDE-library-pack':   { current: 6, label: 'library pack',        where: 'File → Open Library Pack' },
   // The library's list, /library/index.json: written by the site's build, read from the site by
   // Browse Library (phase 8d); never opened as a file.
   'fmIDE-library-index':  { current: 1, label: 'library list',        where: 'File → Browse Library (fmIDE reads it from its website)' }
@@ -77,7 +77,10 @@ export const FMIDE_FILE_MIGRATIONS = Object.assign({}, SHARED_FILE_MIGRATIONS, {
     9: () => {},
     // v10 → v11: a recipe may link a rectangle of one part to an input rectangle of another
     // (`links`); older recipes have none.
-    10: () => {}
+    10: () => {},
+    // v11 → v12: a system template may carry a whole Excel layout (`attachments.excel`, an
+    // fmIDE-excel-mapping file); older ones have none.
+    11: () => {}
   },
   // v1 → v2: an item in a pack may say which pack it came from before (`origin`, phase 8b),
   // so re-sharing keeps its author's credit; older packs have no such record.
@@ -91,7 +94,10 @@ export const FMIDE_FILE_MIGRATIONS = Object.assign({}, SHARED_FILE_MIGRATIONS, {
     3: () => {},
     // v4 → v5: a recipe in a pack may carry links between its parts' rectangles (`links`);
     // older packs have none.
-    4: () => {}
+    4: () => {},
+    // v5 → v6: a system template in a pack may carry a whole Excel layout (`attachments.excel`,
+    // an fmIDE-excel-mapping file); older packs have none.
+    5: () => {}
   },
   // v1 → v2: a definition may say which library pack it came from (`origin`, phase 8b);
   // older ones have no such record.
@@ -222,15 +228,19 @@ export function cleanRecipeData(d){
 // kind of board). ExcelExporter and fmGraph check the contents when they use them. Anything else
 // is dropped.
 export const TEMPLATE_ATTACHMENT_OUTPUTS = ['excel', 'graph'];
-export const TEMPLATE_ATTACHMENT_KINDS = { excel: ['module'], graph: ['module', 'system'] };
+export const TEMPLATE_ATTACHMENT_KINDS = { excel: ['module', 'system'], graph: ['module', 'system'] };
 export const TEMPLATE_ATTACHMENT_LIMITS = { bytes: 256 * 1024, depth: 12 };
-function isPlainData(v, depth){
-  if(depth > TEMPLATE_ATTACHMENT_LIMITS.depth) return false;
+// A system template's Excel layout is a whole fmIDE-excel-mapping file (templates v12): larger
+// and deeper than a module's entry, as a document's Excel layout may be.
+export const SYSTEM_EXCEL_ATTACHMENT_LIMITS = { bytes: 1024 * 1024, depth: 16 };
+function isPlainData(v, depth, maxDepth){
+  const most = maxDepth || TEMPLATE_ATTACHMENT_LIMITS.depth;
+  if(depth > most) return false;
   if(v === null || typeof v === 'string' || typeof v === 'boolean') return true;
   if(typeof v === 'number') return Number.isFinite(v);
-  if(Array.isArray(v)) return v.every(x => isPlainData(x, depth + 1));
+  if(Array.isArray(v)) return v.every(x => isPlainData(x, depth + 1, most));
   // (Not by prototype: the pack checker reads files in another JavaScript context.)
-  if(typeof v === 'object' && Object.prototype.toString.call(v) === '[object Object]') return Object.keys(v).every(k => isPlainData(v[k], depth + 1));
+  if(typeof v === 'object' && Object.prototype.toString.call(v) === '[object Object]') return Object.keys(v).every(k => isPlainData(v[k], depth + 1, most));
   return false;
 }
 // Whether an attachment says it is a template's fmGraph board (only these few fields read).
@@ -245,10 +255,14 @@ export function cleanTemplateAttachments(raw, family, kind){
   TEMPLATE_ATTACHMENT_OUTPUTS.forEach(k => {
     if(!TEMPLATE_ATTACHMENT_KINDS[k].includes(kind)) return;
     const a = Object.prototype.hasOwnProperty.call(raw, k) ? raw[k] : undefined;
-    if(!a || typeof a !== 'object' || Array.isArray(a) || a.family !== family || !isPlainData(a, 1)) return;
+    // A system template's Excel layout: a whole layout (an fmIDE-excel-mapping file), its limits larger.
+    const wholeLayout = k === 'excel' && kind === 'system';
+    const limits = wholeLayout ? SYSTEM_EXCEL_ATTACHMENT_LIMITS : TEMPLATE_ATTACHMENT_LIMITS;
+    if(!a || typeof a !== 'object' || Array.isArray(a) || a.family !== family || !isPlainData(a, 1, limits.depth)) return;
     if(k === 'graph' && !isTemplateGraphBoard(a, kind)) return;
+    if(wholeLayout && a.kind !== 'fmIDE-excel-mapping') return;
     const text = JSON.stringify(a);
-    if(text.length > TEMPLATE_ATTACHMENT_LIMITS.bytes) return;
+    if(text.length > limits.bytes) return;
     out[k] = JSON.parse(text);
   });
   return Object.keys(out).length ? out : null;
@@ -343,7 +357,12 @@ function keptFileOfKind(raw, kind, limits){
 // Layouts saved (parsed JSON). fmIDE reads only the file's kind, version and each entry's
 // family. Returns { attachment } or { error }.
 const EXCEL_MODULE_LAYOUTS_VERSION = 2; // v2 (step 11d): an entry may carry its block instances' layout
-export function excelLayoutForFamily(raw, family){
+// For a system template (`kind` "system", templates v12) the file is a whole layout, saved by
+// ExcelExporter's Layout → Export Mapping (an fmIDE-excel-mapping file): the attachment is a copy
+// of it, with the template's `family` added. fmIDE reads only its kind and version.
+const EXCEL_MAPPING_VERSION = 12; // the mapping file versions fmIDE knows (12: readable workbooks)
+export function excelLayoutForFamily(raw, family, kind){
+  if(kind === 'system') return excelLayoutForSystem(raw, family);
   if(!raw || typeof raw !== 'object' || raw.kind !== 'fmIDE-excel-module-layouts' || !Array.isArray(raw.modules)) {
     return { error: 'That isn\'t a file of module layouts. In ExcelExporter, use Export Module Layouts (section 3) to save one.' };
   }
@@ -355,6 +374,27 @@ export function excelLayoutForFamily(raw, family){
   const clean = cleanTemplateAttachments({ excel: entry }, family, 'module');
   if(!clean) return { error: 'The layout for this template in that file is too large or not plain data, so it can\'t be attached.' };
   return { attachment: clean.excel };
+}
+
+function excelLayoutForSystem(raw, family){
+  if(!raw || typeof raw !== 'object' || raw.kind !== 'fmIDE-excel-mapping' || !Array.isArray(raw.tabs) || !Array.isArray(raw.rows)) {
+    return { error: 'That isn\'t an Excel layout. In ExcelExporter, open this model and use Layout → Export Mapping to save one.' };
+  }
+  if(!(Number(raw.version) >= 1 && Number(raw.version) <= EXCEL_MAPPING_VERSION)) {
+    return { error: 'That Excel layout was saved by a newer ExcelExporter than this fmIDE knows. Update fmIDE, then try again.' };
+  }
+  const clean = cleanTemplateAttachments({ excel: Object.assign({}, raw, { family }) }, family, 'system');
+  if(!clean) return { error: 'That Excel layout is too large or not plain data, so it can\'t be attached.' };
+  return { attachment: clean.excel };
+}
+// A system template's attached Excel layout as a document's own (workspace `excelLayout`): the
+// layout file without the `family` it was attached with, or null.
+export function systemTemplateExcelLayout(t){
+  const a = t && t.kind === 'system' && t.attachments ? t.attachments.excel : null;
+  if(!a || typeof a !== 'object' || a.kind !== 'fmIDE-excel-mapping') return null;
+  const copy = Object.assign({}, a);
+  delete copy.family;
+  return cleanExcelLayout(copy);
 }
 
 // An fmGraph board for a template, out of a board file fmGraph's "Export for a template…"

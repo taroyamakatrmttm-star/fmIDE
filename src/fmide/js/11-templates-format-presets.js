@@ -421,7 +421,12 @@
       attached: '📎 An Excel layout is attached to this version: ExcelExporter lays out this module\'s tab with it, unless you have arranged that tab yourself. It goes along in packs you share.',
       button: '📎 Attach Excel layout…',
       title: 'Attach the layout ExcelExporter remembers for this module (a file from its Export Module Layouts), so it goes along when you share this template',
-      read: (raw, t) => excelLayoutForFamily(raw, t.family), done: 'Excel layout' },
+      read: (raw, t) => excelLayoutForFamily(raw, t.family, t.kind), done: 'Excel layout',
+      // A system template's is a whole layout (templates v12), used when it replaces the model.
+      system: {
+        attached: '📎 An Excel layout is attached to this version: Replace current model gives the model this layout in ExcelExporter. It goes along in packs you share.',
+        title: 'Attach a whole Excel layout for this model (a file from ExcelExporter\'s Layout → Export Mapping), so a model opened from this template starts with it'
+      } },
     graph: { lineClass: 'template-attachment-graph', attachClass: 'template-attach-graph', removeClass: 'template-graph-remove',
       attached: '📈 An fmGraph board is attached to this version: fmGraph offers it for models built from this template. It goes along in packs you share.',
       button: '📈 Attach fmGraph board…',
@@ -432,7 +437,7 @@
     TEMPLATE_ATTACHMENT_OUTPUTS.filter(k => TEMPLATE_ATTACHMENT_KINDS[k].includes(t.kind)).forEach(k => appendOneAttachmentLine(box, t, k, onChange));
   }
   function appendOneAttachmentLine(box, t, k, onChange){
-    const line = ATTACHMENT_LINES[k];
+    const line = t.kind === 'system' && ATTACHMENT_LINES[k].system ? Object.assign({}, ATTACHMENT_LINES[k], ATTACHMENT_LINES[k].system) : ATTACHMENT_LINES[k];
     const row = document.createElement('p');
     row.className = line.lineClass;
     if(t.attachments && t.attachments[k]){

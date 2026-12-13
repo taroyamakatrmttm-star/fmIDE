@@ -8,13 +8,13 @@
 function readExcelStyleData(parsed){
   const r = readKnownFile(parsed, ['fmIDE-excel-style']);
   if(r.error) return r;
-  return Object.assign(r, { style: cleanExcelStyle(r.data.roles) });
+  return Object.assign(r, { style: cleanExcelStyle(r.data.roles), shade: cleanExcelShade(r.data.shade) });
 }
 const excelStyleLoaded = layoutsMigrated.then(() => layoutStore.get(EXCEL_STYLE_KEY)).then(raw => {
   if(typeof raw !== 'string' || !raw) return;
   try{
     const r = readExcelStyleData(JSON.parse(raw));
-    if(!r.error) excelStyle = r.style; // a newer version's style: read as far as this one can
+    if(!r.error){ excelStyle = r.style; excelShade = r.shade; } // a newer version's style: read as far as this one can
   }catch(err){ /* unreadable: keep the defaults */ }
 }, () => {});
 
@@ -53,6 +53,7 @@ function paintExcelStyleSwatch(el, st){
 function renderExcelStyle(){
   const body = $('excelStyleBody');
   if(!body) return;
+  if($('cfgExcelShade')) $('cfgExcelShade').value = excelShade;
   body.innerHTML = '';
   EXCEL_ROLES.forEach(role => {
     const st = excelStyle[role.name];
@@ -120,6 +121,11 @@ function renderExcelStyle(){
   });
 }
 
+// Shade: where a value row's look goes — its numbers only, or the whole row.
+$('cfgExcelShade').addEventListener('change', () => {
+  excelShade = cleanExcelShade($('cfgExcelShade').value);
+  saveExcelStyle();
+});
 $('btnExportStyle').addEventListener('click', () => {
   const blob = new Blob([JSON.stringify(excelStylePayload(), null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -139,6 +145,7 @@ $('excelStyleFileInput').addEventListener('change', () => {
     if(r.error){ setStatus($('excelStyleStatus'), r.error, 'err'); return; }
     if(!(await confirmNewerFile(r))){ setStatus($('excelStyleStatus'), 'Excel style not imported.', 'info'); return; }
     excelStyle = r.style;
+    excelShade = r.shade;
     saveExcelStyle();
     renderExcelStyle();
     setStatus($('excelStyleStatus'), 'Excel style imported.', 'ok');
@@ -152,6 +159,7 @@ $('btnResetStyle').addEventListener('click', async () => {
     'Reset Style');
   if(!ok) return;
   excelStyle = defaultExcelStyle();
+  excelShade = EXCEL_SHADE_DEFAULT;
   saveExcelStyle();
   renderExcelStyle();
   setStatus($('excelStyleStatus'), 'Excel style reset to the defaults.', 'ok');

@@ -157,7 +157,8 @@ test('Export Excel Style, Reset to Defaults, then Import brings it back', async 
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('#btnExportStyle')]);
   const exported = JSON.parse(fs.readFileSync(await download.path(), 'utf8'));
   expect(exported.kind).toBe('fmIDE-excel-style');
-  expect(exported.version).toBe(1);
+  expect(exported.version).toBe(2); // v2: shade (13 December 2026; changed on purpose)
+  expect(exported.shade).toBe('values');
   expect(Object.keys(exported.roles)).toEqual(ROLES);
   expect(exported.roles.Headers.fill).toBe('#fde68a');
   expect(exported.roles.Notes.font.color).toBe(null);
@@ -225,4 +226,16 @@ test('a row that only pulls a value from another sheet through a plug is a Link,
     expect(cell.formula || '', `Total income ${addr}`).toMatch(/^'?Sales'?!\$?[A-Z]+\$?\d+$/);
     expect(fontColorOf(cell), `Total income ${addr} font`).toBe('FF008000');
   }
+});
+
+// Excel style file v2 (13 December 2026): `shade`. A version 1 style (excel-style-v1.json) shaded
+// whole rows, so it is upgraded to "Whole row": the look of a saved style doesn't change unasked.
+test('an Excel style file of version 1 imports as Shade: Whole row', async ({ page }) => {
+  await load(page, 'roles-workspace-defaults.json');
+  await X.openSettings(page, 'style');
+  await expect(page.locator('#cfgExcelShade')).toHaveValue('values');
+  await page.setInputFiles('#excelStyleFileInput', fixture('formats', 'excel-style-v1.json'));
+  await expect(page.locator('#excelStyleStatus .status')).toHaveText('Excel style imported.');
+  await expect(page.locator('#cfgExcelShade')).toHaveValue('row');
+  await expect(roleField(page, 'Links', 'fontColor')).toHaveValue('#dc2626');
 });

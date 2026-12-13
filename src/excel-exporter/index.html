@@ -271,6 +271,10 @@
         </label>
         <label class="field"><span>File name</span><input type="text" id="cfgFileName" value="fmIDE-export"></label>
       </div>
+      <div class="row">
+        <label class="check-line" title="Keep each tab's heading rows and label columns in view while scrolling (Excel's Freeze Panes)"><input type="checkbox" id="cfgFreezePanes" checked> Freeze headings and labels</label>
+        <label class="check-line" title="Show negative numbers as (1,234) instead of -1,234, for fmIDE's number formats and the fallback; a row's own Excel code is written as typed"><input type="checkbox" id="cfgNegBrackets"> Negatives in brackets</label>
+      </div>
     </div>
 
     <div id="excelStyleBlock" class="settings-pane hidden" role="tabpanel">
@@ -280,6 +284,9 @@
         <thead><tr><th>Role</th><th>Looks like</th><th>Fill</th><th>Font colour</th><th>Bold</th><th>Size (pt)</th><th>Border</th></tr></thead>
         <tbody id="excelStyleBody"></tbody>
       </table></div>
+      <label class="field" title="Values only: a value row's fill, border and colour go on its numbers; its label and UOM stay plain. Whole row: on every cell of the row."><span>Shade</span>
+        <select id="cfgExcelShade"><option value="values">Values only</option><option value="row">Whole row</option></select>
+      </label>
       <div class="row pane-actions">
         <button id="btnImportStyle" title="Read an Excel style saved with Export Excel Style">Import Excel Style…</button>
         <button id="btnExportStyle" title="Save your Excel style to a file">Export Excel Style</button>

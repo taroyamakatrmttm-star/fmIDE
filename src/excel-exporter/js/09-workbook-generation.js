@@ -239,7 +239,9 @@ function buildWorkbook(){
         // styled label, optionally with the period/timeline headers repeated across it.
         // A custom row's own format (set in this tool) is its whole look — it has no
         // semantic colour to protect; otherwise the Labels role.
-        const cellStyle = nodeStyleToExcelCellStyle(row.style) || roleCellStyle('Labels');
+        // A layered format (mapping file 12) adds to the Labels role; an older one is the whole look.
+        const cellStyle = (row.style && row.style.layer ? nodeStyleToExcelCellStyle(withRowFormat(roleStyle('Labels'), row.style))
+          : nodeStyleToExcelCellStyle(row.style)) || roleCellStyle('Labels');
         setCell('A' + excelRow, textCell(row.label, withIndent(cellStyle, row)));
         setCell('B' + excelRow, blankCell(cellStyle));
         setCell(VINTAGE_COL + excelRow, blankCell(cellStyle));
@@ -360,8 +362,8 @@ function buildWorkbook(){
           const r = scnBlock.first + k - 1;
           const variant = graphRow && k >= 2 ? graphRow.variants[k - 2] : null;
           // Named after the first fmGraph scenario setting it so (text from the file, written as text).
-          setCell('A' + r, textCell(variant ? variant.name : 'Scenario ' + k, inStyle));   // rename freely in Excel
-          setCell('B' + r, blankCell(inStyle));
+          setCell('A' + r, textCell(variant ? variant.name : 'Scenario ' + k, inStyle));   // rename freely in Excel: a typed cell
+          setCell('B' + r, blankCell(labelSideStyle(inObj)));
           setCell(VINTAGE_COL + r, k === 1 ? { t: 'n', v: 1, s: numStyle } : { t: 'n', f: VINTAGE_COL + (r - 1) + '+1', v: k, s: numStyle });
           for(let h = 0; h < helperColCount; h++) setCell(helperCol(h) + r, blankCell(inStyle));
           for(let p = 0; p < nPeriods; p++){
@@ -391,9 +393,10 @@ function buildWorkbook(){
         const inStyle = nodeStyleToExcelCellStyle(inObj);
         const inFmt = numberFormatToExcel(inObj, fallbackFmt);
         const r = sensBaseRow;
-        setCell('A' + r, textCell(row.label, inStyle));
-        setCell('B' + r, blankCell(inStyle));
-        setCell(VINTAGE_COL + r, blankCell(inStyle));
+        const sideStyle = labelSideStyle(inObj); // the label side: plain with "Shade: values only"
+        setCell('A' + r, textCell(row.label, sideStyle));
+        setCell('B' + r, blankCell(sideStyle));
+        setCell(VINTAGE_COL + r, blankCell(sideStyle));
         for(let h = 0; h < helperColCount; h++) setCell(helperCol(h) + r, blankCell(inStyle));
         for(let p = 0; p < nPeriods; p++){
           const content = fitted(() => buildCellContent(row.canvasId, node, p, ctx, tab.name, row.path), p);
@@ -408,13 +411,14 @@ function buildWorkbook(){
       // The rows gathering what moves the input (idea 10), grouped in Excel's outline to fold
       // away: each { label, z: number format, f(p): the period's formula or null (blank) }.
       const gatherRows = (first, list) => {
-        const gStyle = withIndent(roleCellStyle('Links'), { indent: rowIndent(row) + 1 });
         const linkStyle = roleCellStyle('Links');
+        const sideStyle = labelSideCellStyle(linkStyle);
+        const gStyle = withIndent(sideStyle, { indent: rowIndent(row) + 1 });
         list.forEach(({ label, z, f }, k) => {
           const r = first + k;
           setCell('A' + r, textCell(label, gStyle));
-          setCell('B' + r, blankCell(linkStyle));
-          setCell(VINTAGE_COL + r, blankCell(linkStyle));
+          setCell('B' + r, blankCell(sideStyle));
+          setCell(VINTAGE_COL + r, blankCell(sideStyle));
           for(let h = 0; h < helperColCount; h++) setCell(helperCol(h) + r, blankCell(linkStyle));
           for(let p = 0; p < nPeriods; p++){
             const formula = f(p);
@@ -439,7 +443,9 @@ function buildWorkbook(){
           { label: 'Change by amount (Sensitivity)', z: numFmt, f: () => sum('amtRef') }]);
       }
 
-      const labelStyle = withIndent(cellStyle, row);
+      // The label side (A, B, C): plain with "Shade: values only" (the Excel style), but for bold and size.
+      const sideStyle = labelSideStyle(rowStyleObj);
+      const labelStyle = withIndent(sideStyle, row);
       if(movedBy){
         // "Unit Price after sensitivity": with a base row, built from its name, so a rename there carries.
         const suffix = ' after ' + movedBy;
@@ -448,7 +454,7 @@ function buildWorkbook(){
           : textCell((row.label || '') + suffix, labelStyle));
       } else setCell('A' + excelRow, textCell(row.label, labelStyle));
       const uom = rowUnit(canvas, node, row.path);
-      setCell('B' + excelRow, textCell(uom || '', cellStyle));
+      setCell('B' + excelRow, textCell(uom || '', sideStyle));
 
       // Column C: the vintage number of a vertical-block vintage row; for a scenario
       // variable, a link to its "Applied" cell on the Scenarios tab; blank otherwise.
@@ -456,7 +462,7 @@ function buildWorkbook(){
         setCell(VINTAGE_COL + excelRow, { t: 'n', f: sheetRef(scenarioSheetName, VINTAGE_COL, scenarioRowOf[row.id], tab.name), v: 1,
           s: roleCellStyle('Links', CENTER) });
       } else {
-        const vStyle = mergeXlStyle(cellStyle, CENTER);
+        const vStyle = mergeXlStyle(sideStyle, CENTER);
         setCell(VINTAGE_COL + excelRow, rowVintage !== null ? { t: 'n', v: rowVintage, s: vStyle } : blankCell(vStyle));
       }
       // Helper cells: this vintage's value of each indexed input of the row's own instance.
@@ -491,7 +497,10 @@ function buildWorkbook(){
 
     ws['!ref'] = 'A1:' + colLetter(periodCol(nPeriods - 1)) + lastRow;
     // Key columns (label, UOM, Vintage, helpers) then the periods — same widths on every tab.
-    ws['!cols'] = [{ wch: 28 }, { wch: 8 }, { wch: 8 }].concat(Array.from({ length: helperColCount }, () => ({ wch: 14 })), [{ wch: 2 }], labels.map(() => ({ wch: 13 })));
+    ws['!cols'] = [{ wch: labelColumnWidth(ws) }, { wch: 8 }, { wch: 8 }].concat(Array.from({ length: helperColCount }, () => ({ wch: 14 })), [{ wch: 2 }], labels.map(() => ({ wch: 13 })));
+    // The title, column headings and Period # rows, and every column left of the first period,
+    // stay in view (Settings → Workbook, Freeze headings and labels; on unless turned off).
+    if(mapping.cfg.freezePanes !== false) ws['!freeze'] = { rows: 3, cols: periodCol(0) - 1 };
     ws['!merges'] = merges;
     if(outline.length) ws['!rows'] = outline;
 
@@ -590,7 +599,7 @@ function buildWorkbook(){
     const last = scenarioRowOf[scenarioVars[scenarioVars.length - 1].row.id];
     ws['!ref'] = 'A1:' + (nCases ? lastCaseCol : 'F') + last;
     // G stays an empty spacer column before the case columns.
-    ws['!cols'] = [{ wch: 28 }, { wch: 8 }, { wch: 9 }, { wch: 22 }, { wch: 10 }, { wch: 26 }, { wch: 2 }].concat(Array.from({ length: nCases }, () => ({ wch: 10 })));
+    ws['!cols'] = [{ wch: labelColumnWidth(ws) }, { wch: 8 }, { wch: 9 }, { wch: 22 }, { wch: 10 }, { wch: 26 }, { wch: 2 }].concat(Array.from({ length: nCases }, () => ({ wch: 10 })));
     XLSX.utils.book_append_sheet(wb, ws, scenarioSheetName);
     wb.SheetNames.unshift(wb.SheetNames.pop()); // Scenarios first
   }
@@ -643,6 +652,25 @@ function appendFunctionsSheet(wb, functionUses, HDR){
 
 // A row's unit: the rectangle's own typed unit, else the one the IR works out for it in
 // this row's block instance (unitOf — the unit fmIDE shows).
+// Column A's width: the tab's longest label from row 2 down (the title, row 1, spans the
+// columns), its indent and bold counted, so line names show in full — at least
+// LABEL_COL_MIN (the width every tab had before) and at most LABEL_COL_MAX characters.
+const LABEL_COL_MIN = 28, LABEL_COL_MAX = 60;
+function labelColumnWidth(ws){
+  let widest = 0;
+  Object.keys(ws).forEach(addr => {
+    const m = /^A(\d+)$/.exec(addr);
+    if(!m || Number(m[1]) < 2) return;
+    const cell = ws[addr];
+    const text = cell && cell.v !== undefined && cell.v !== null ? String(cell.v) : '';
+    if(!text) return;
+    const s = cell.s || {};
+    const indent = s.alignment && Number(s.alignment.indent) > 0 ? Number(s.alignment.indent) : 0;
+    const width = text.length * (s.font && s.font.bold ? 1.1 : 1) + indent * 1.5 + 1;
+    if(width > widest) widest = width;
+  });
+  return Math.max(LABEL_COL_MIN, Math.min(LABEL_COL_MAX, Math.ceil(widest)));
+}
 function rowUnit(canvas, node, path){
   if(!node) return '';
   const parsed = parseRectText(node.text);

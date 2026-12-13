@@ -232,7 +232,7 @@ var XLSX = (function(){
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
       '<worksheet xmlns="' + NS_MAIN + '" xmlns:r="' + NS_REL + '"' +
       (ctrls.length ? ' xmlns:mc="' + NS_MC + '" xmlns:x14="' + NS_X14 + '" xmlns:xdr="' + NS_XDR + '"' : '') + '>' +
-      '<dimension ref="' + ref + '"/><sheetViews><sheetView workbookViewId="0"/></sheetViews>' +
+      '<dimension ref="' + ref + '"/><sheetViews>' + sheetViewXml(ws) + '</sheetViews>' +
       '<sheetFormatPr defaultRowHeight="15"' + (maxLevel ? ' outlineLevelRow="' + maxLevel + '"' : '') + '/>' + cols + '<sheetData>' + rowXml + '</sheetData>' + merges +
       '<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/>' +
       (ids.drawing ? '<drawing r:id="' + ids.drawing + '"/>' : '') +
@@ -240,6 +240,19 @@ var XLSX = (function(){
       // The controls list in an x14 choice too, as Excel writes it (the iPad's Excel wants it so).
       (ctrls.length ? '<mc:AlternateContent><mc:Choice Requires="x14"><controls>' + ctrls.map((x, i) => controlXml(x, i, vmlIndex, ids.ctrls[i])).join('') + '</controls></mc:Choice></mc:AlternateContent>' : '') +
       '</worksheet>';
+  }
+  // The sheet's view: frozen panes when ws['!freeze'] = { rows, cols } — the rows above and the
+  // columns left of the first scrolling cell stay in view (Excel's View → Freeze Panes). Whole
+  // numbers, 0–1000 rows and 0–100 columns; none of either: no pane.
+  function sheetViewXml(ws){
+    const fz = ws && ws['!freeze'] && typeof ws['!freeze'] === 'object' ? ws['!freeze'] : null;
+    const count = (v, max) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.max(0, Math.min(max, n)) : 0; };
+    const rowsUp = fz ? count(fz.rows, 1000) : 0, colsLeft = fz ? count(fz.cols, 100) : 0;
+    if(!rowsUp && !colsLeft) return '<sheetView workbookViewId="0"/>';
+    const pane = rowsUp && colsLeft ? 'bottomRight' : rowsUp ? 'bottomLeft' : 'topRight';
+    const topLeft = encodeCell(rowsUp, colsLeft);
+    return '<sheetView workbookViewId="0"><pane' + (colsLeft ? ' xSplit="' + colsLeft + '"' : '') + (rowsUp ? ' ySplit="' + rowsUp + '"' : '') +
+      ' topLeftCell="' + topLeft + '" activePane="' + pane + '" state="frozen"/><selection pane="' + pane + '" activeCell="' + topLeft + '" sqref="' + topLeft + '"/></sheetView>';
   }
   // The relationship ids a worksheet uses: rId1 the drawing (if it has charts or controls), then
   // the VML drawing and each control's properties (if any controls).
@@ -1352,6 +1365,10 @@ body.help-resizing, body.help-resizing *{ user-select:none !important; cursor:ew
         </label>
         <label class="field"><span>File name</span><input type="text" id="cfgFileName" value="fmIDE-export"></label>
       </div>
+      <div class="row">
+        <label class="check-line" title="Keep each tab's heading rows and label columns in view while scrolling (Excel's Freeze Panes)"><input type="checkbox" id="cfgFreezePanes" checked> Freeze headings and labels</label>
+        <label class="check-line" title="Show negative numbers as (1,234) instead of -1,234, for fmIDE's number formats and the fallback; a row's own Excel code is written as typed"><input type="checkbox" id="cfgNegBrackets"> Negatives in brackets</label>
+      </div>
     </div>
 
     <div id="excelStyleBlock" class="settings-pane hidden" role="tabpanel">
@@ -1361,6 +1378,9 @@ body.help-resizing, body.help-resizing *{ user-select:none !important; cursor:ew
         <thead><tr><th>Role</th><th>Looks like</th><th>Fill</th><th>Font colour</th><th>Bold</th><th>Size (pt)</th><th>Border</th></tr></thead>
         <tbody id="excelStyleBody"></tbody>
       </table></div>
+      <label class="field" title="Values only: a value row's fill, border and colour go on its numbers; its label and UOM stay plain. Whole row: on every cell of the row."><span>Shade</span>
+        <select id="cfgExcelShade"><option value="values">Values only</option><option value="row">Whole row</option></select>
+      </label>
       <div class="row pane-actions">
         <button id="btnImportStyle" title="Read an Excel style saved with Export Excel Style">Import Excel Style…</button>
         <button id="btnExportStyle" title="Save your Excel style to a file">Export Excel Style</button>
@@ -4362,6 +4382,9 @@ function numberFormatToExcel(style, fallback){
   // A row's own Excel code (cleanRowFormat checked it; checked again, as it is written as is).
   const own = style && cleanExcelNumberFormat(style.excelFormat);
   if(own) return own;
+  return withNegativesInBrackets(modelNumberFormatCode(style, fallback));
+}
+function modelNumberFormatCode(style, fallback){
   const nf = style && style.numberFormat;
   if(!nf || !nf.kind || nf.kind === 'general') return fallback || 'General';
   const decimals = typeof nf.decimals === 'number' ? nf.decimals : 2;
@@ -4370,6 +4393,14 @@ function numberFormatToExcel(style, fallback){
   if(nf.kind === 'percent') return '0' + zeros + '%';
   if(nf.kind === 'currency') return '"' + (nf.currencySymbol || '$') + '"#,##0' + zeros;
   return fallback || 'General';
+}
+// Settings → Workbook, Negatives in brackets (mapping file 12): a one-part code becomes the
+// accounting form, positives padded by a bracket's width so the digits line up —
+// #,##0 → #,##0_);(#,##0). General and codes that already have parts are left as they are.
+function withNegativesInBrackets(code){
+  if(!(typeof mapping !== 'undefined' && mapping && mapping.cfg && mapping.cfg.negativesInBrackets === true)) return code;
+  if(!code || /^general$/i.test(code) || code.includes(';')) return code;
+  return code + '_);(' + code + ')';
 }
 
 // ============================================================
@@ -4437,9 +4468,34 @@ function cleanExcelStyle(roles){
   return out;
 }
 function excelStylePayload(){
-  return { kind: 'fmIDE-excel-style', version: FILE_FORMATS['fmIDE-excel-style'].current, roles: JSON.parse(JSON.stringify(excelStyle)) };
+  return { kind: 'fmIDE-excel-style', version: FILE_FORMATS['fmIDE-excel-style'].current, roles: JSON.parse(JSON.stringify(excelStyle)), shade: excelShade };
 }
 let excelStyle = defaultExcelStyle();
+// Where a value row's look goes (Excel style file v2, the owner's decision of 13 December 2026):
+// 'values' — the fill, border and the role's font colour on the period cells only, the label,
+// UOM and column C plain (best practice: shade only what a person reads as numbers); 'row' —
+// every cell of the row, as before. A style saved before v2 is read as 'row' (its upgrade), so
+// nobody's look changes unasked; anyone without a saved style gets 'values'.
+const EXCEL_SHADES = ['values', 'row'];
+const EXCEL_SHADE_DEFAULT = 'values';
+let excelShade = EXCEL_SHADE_DEFAULT;
+function cleanExcelShade(v){ return EXCEL_SHADES.includes(v) ? v : EXCEL_SHADE_DEFAULT; }
+// The look of a value row's label-side cells (A, B, C) from the row's whole look: all of it
+// with 'row'; with 'values', only its bold and font size (no fill, border or colour).
+function labelSideStyle(styleObj){
+  if(excelShade === 'row') return nodeStyleToExcelCellStyle(styleObj);
+  const f = (styleObj && styleObj.font) || {};
+  return nodeStyleToExcelCellStyle({ font: { weight: f.weight, size: f.size } });
+}
+// The same for a structural cell of a role (an Excel cell style already made).
+function labelSideCellStyle(cellStyle){
+  if(excelShade === 'row' || !cellStyle) return cellStyle;
+  const f = cellStyle.font || {};
+  const out = {};
+  if(f.bold || f.sz){ out.font = {}; if(f.bold) out.font.bold = true; if(f.sz) out.font.sz = f.sz; }
+  if(cellStyle.alignment) out.alignment = Object.assign({}, cellStyle.alignment);
+  return Object.keys(out).length ? out : null;
+}
 
 // A role's style (the shape fmIDE's styles have, which nodeStyleToExcelCellStyle reads).
 function roleStyle(name){ return excelStyle[name] || null; }
@@ -4498,7 +4554,12 @@ const CENTER = { alignment: { horizontal: 'center' } };
 // ---------- A row's own format and indent (set in the Tree view) ----------
 // row.style on a custom row is its whole look; on a rectangle row it overrides what the
 // role and the rectangle give it: fill, font colour, bold, border, and (optionally) the
-// number format. row.indent: how many steps the label (column A) is indented, like Excel's
+// number format. A **layered** format (`layer: true`, mapping file 12; what the Tree view
+// writes since) names only what it changes and adds that to the role's look: `fill` (a colour,
+// or null for none), `font.color`, `font.weight`, and `border` — sides drawn over the role's
+// border, or with `only` in place of it, or `{ style: 'none' }` for no border at all; anything
+// it leaves out stays the role's. A format without `layer` (older files) replaces the role's
+// look, exactly as before. row.indent: how many steps the label (column A) is indented, like Excel's
 // Increase Indent (Alt+H+6). Both come from saved layouts and mapping files, so they are
 // read through cleanRowFormat / rowIndent: colours checked, numbers forced and bounded.
 const ROW_INDENT_MAX = 15;
@@ -4506,10 +4567,36 @@ const ROW_NUMBER_KINDS = ['general', 'number', 'percent', 'currency'];
 function cleanHexColor(v){ return typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : null; }
 function cleanRowFormat(st){
   if(!st || typeof st !== 'object' || Array.isArray(st)) return null;
+  if(st.layer === true) return cleanLayeredRowFormat(st);
   const out = { fill: cleanHexColor(st.fill) };
   const f = st.font && typeof st.font === 'object' ? st.font : {};
   out.font = { color: cleanHexColor(f.color) || '#1e293b', weight: (f.weight === '700' || f.weight === 'bold') ? '700' : 'normal' };
   out.border = cleanRowBorder(st.border);
+  addRowNumberFormat(out, st);
+  return out;
+}
+// A layered row format (see above): only what it names, each checked.
+function cleanLayeredRowFormat(st){
+  const out = { layer: true };
+  if(Object.prototype.hasOwnProperty.call(st, 'fill')) out.fill = cleanHexColor(st.fill);
+  const f = st.font && typeof st.font === 'object' && !Array.isArray(st.font) ? st.font : null;
+  if(f){
+    const font = {};
+    const c = cleanHexColor(f.color);
+    if(c) font.color = c;
+    if(f.weight === '700' || f.weight === 'bold') font.weight = '700';
+    else if(f.weight === 'normal') font.weight = 'normal';
+    if(Object.keys(font).length) out.font = font;
+  }
+  if(st.border && typeof st.border === 'object' && !Array.isArray(st.border)){
+    const b = cleanRowBorder(st.border);
+    if(b.style !== 'none' && st.border.only === true) b.only = true;
+    out.border = b;
+  }
+  addRowNumberFormat(out, st);
+  return out;
+}
+function addRowNumberFormat(out, st){
   const nf = st.numberFormat;
   if(nf && typeof nf === 'object' && ROW_NUMBER_KINDS.includes(nf.kind)){
     const d = Math.round(Number(nf.decimals));
@@ -4518,7 +4605,6 @@ function cleanRowFormat(st){
   }
   const code = cleanExcelNumberFormat(st.excelFormat);
   if(code) out.excelFormat = code;
-  return out;
 }
 // A row's own Excel number format code (`excelFormat`, such as #,##0;(#,##0) or 0.0"x"),
 // written as it is and winning over the row's other number format. From files, so checked:
@@ -4563,6 +4649,7 @@ function rowIndent(row){
 // A rectangle row's style (fmIDE-style object) with the row's own format laid over it.
 function withRowFormat(base, fmt){
   if(!fmt) return base;
+  if(fmt.layer) return withLayeredRowFormat(base, fmt);
   const out = JSON.parse(JSON.stringify(base || {}));
   out.fill = fmt.fill || null;
   out.font = Object.assign({}, out.font || {}, { color: fmt.font.color, weight: fmt.font.weight });
@@ -4570,6 +4657,27 @@ function withRowFormat(base, fmt){
   if(fmt.border.sides) out.border.sides = fmt.border.sides.slice();
   if(fmt.numberFormat) out.numberFormat = fmt.numberFormat;
   if(fmt.excelFormat) out.excelFormat = fmt.excelFormat; // Excel's own code: wins (numberFormatToExcel)
+  return out;
+}
+// A layered format over the role's look: only what it names changes. Sides drawn over the
+// role's border go in `borderOver`, which nodeStyleToExcelCellStyle lays over the role's sides.
+function withLayeredRowFormat(base, fmt){
+  const out = JSON.parse(JSON.stringify(base || {}));
+  if(Object.prototype.hasOwnProperty.call(fmt, 'fill')) out.fill = fmt.fill || null;
+  if(fmt.font){
+    out.font = Object.assign({}, out.font || {});
+    if(fmt.font.color) out.font.color = fmt.font.color;
+    if(fmt.font.weight) out.font.weight = fmt.font.weight;
+  }
+  const b = fmt.border;
+  if(b){
+    const sides = Array.isArray(b.sides) ? b.sides.slice() : EXCEL_SIDES.slice();
+    if(b.style === 'none') out.border = { style: 'none' };
+    else if(b.only) out.border = { style: 'solid', color: b.color, sides };
+    else out.borderOver = { color: b.color, sides };
+  }
+  if(fmt.numberFormat) out.numberFormat = fmt.numberFormat;
+  if(fmt.excelFormat) out.excelFormat = fmt.excelFormat;
   return out;
 }
 // The label cell's Excel style: the row's style plus its indent.
@@ -4610,6 +4718,13 @@ function nodeStyleToExcelCellStyle(style){
     const sides = Array.isArray(style.border.sides) ? style.border.sides : ['top', 'bottom', 'left', 'right'];
     const b = {};
     sides.forEach(k => { if(['top', 'bottom', 'left', 'right'].includes(k)) b[k] = edge; });
+    if(Object.keys(b).length) s.border = b;
+  }
+  // A layered row format's own sides, drawn over whatever the role gives (withLayeredRowFormat).
+  if(style.borderOver && Array.isArray(style.borderOver.sides)){
+    const edge = { style: 'thin', color: { rgb: styleColorToRgbHex(style.borderOver.color) || '94A3B8' } };
+    const b = Object.assign({}, s.border || {});
+    style.borderOver.sides.forEach(k => { if(['top', 'bottom', 'left', 'right'].includes(k)) b[k] = edge; });
     if(Object.keys(b).length) s.border = b;
   }
   return Object.keys(s).length ? s : null;
@@ -4906,7 +5021,7 @@ function buildDefaultMapping(m){
   return {
     tabs, rows,
     customRows: [],
-    cfg: { startLabel: '2027', frequency: 'annual', fallbackFormat: '#,##0', fileName: 'fmIDE-export', sectionsEnabled: false }
+    cfg: { startLabel: '2027', frequency: 'annual', fallbackFormat: '#,##0', fileName: 'fmIDE-export', sectionsEnabled: false, freezePanes: true, negativesInBrackets: false }
   };
 }
 
@@ -4920,13 +5035,13 @@ function buildDefaultMapping(m){
 function readExcelStyleData(parsed){
   const r = readKnownFile(parsed, ['fmIDE-excel-style']);
   if(r.error) return r;
-  return Object.assign(r, { style: cleanExcelStyle(r.data.roles) });
+  return Object.assign(r, { style: cleanExcelStyle(r.data.roles), shade: cleanExcelShade(r.data.shade) });
 }
 const excelStyleLoaded = layoutsMigrated.then(() => layoutStore.get(EXCEL_STYLE_KEY)).then(raw => {
   if(typeof raw !== 'string' || !raw) return;
   try{
     const r = readExcelStyleData(JSON.parse(raw));
-    if(!r.error) excelStyle = r.style; // a newer version's style: read as far as this one can
+    if(!r.error){ excelStyle = r.style; excelShade = r.shade; } // a newer version's style: read as far as this one can
   }catch(err){ /* unreadable: keep the defaults */ }
 }, () => {});
 
@@ -4965,6 +5080,7 @@ function paintExcelStyleSwatch(el, st){
 function renderExcelStyle(){
   const body = $('excelStyleBody');
   if(!body) return;
+  if($('cfgExcelShade')) $('cfgExcelShade').value = excelShade;
   body.innerHTML = '';
   EXCEL_ROLES.forEach(role => {
     const st = excelStyle[role.name];
@@ -5032,6 +5148,11 @@ function renderExcelStyle(){
   });
 }
 
+// Shade: where a value row's look goes — its numbers only, or the whole row.
+$('cfgExcelShade').addEventListener('change', () => {
+  excelShade = cleanExcelShade($('cfgExcelShade').value);
+  saveExcelStyle();
+});
 $('btnExportStyle').addEventListener('click', () => {
   const blob = new Blob([JSON.stringify(excelStylePayload(), null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -5051,6 +5172,7 @@ $('excelStyleFileInput').addEventListener('change', () => {
     if(r.error){ setStatus($('excelStyleStatus'), r.error, 'err'); return; }
     if(!(await confirmNewerFile(r))){ setStatus($('excelStyleStatus'), 'Excel style not imported.', 'info'); return; }
     excelStyle = r.style;
+    excelShade = r.shade;
     saveExcelStyle();
     renderExcelStyle();
     setStatus($('excelStyleStatus'), 'Excel style imported.', 'ok');
@@ -5064,6 +5186,7 @@ $('btnResetStyle').addEventListener('click', async () => {
     'Reset Style');
   if(!ok) return;
   excelStyle = defaultExcelStyle();
+  excelShade = EXCEL_SHADE_DEFAULT;
   saveExcelStyle();
   renderExcelStyle();
   setStatus($('excelStyleStatus'), 'Excel style reset to the defaults.', 'ok');
@@ -5083,7 +5206,7 @@ $('btnResetStyle').addEventListener('click', async () => {
 // (docs/file-formats.md). To change one of these formats: raise its version here and add
 // SHARED_FILE_MIGRATIONS[kind][oldVersion], which upgrades a copy of an old payload by
 // exactly one version.
-const SHARED_FILE_VERSIONS = { 'system': 9, 'fmIDE-workspace': 16 };
+const SHARED_FILE_VERSIONS = { 'system': 9, 'fmIDE-workspace': 17 };
 // Before system v3 (module v2) a rectangle had one plug name, `plug: "Revenue"`; now it
 // has a list, `plugs: ["Revenue", …]`. Upgrades a list of nodes in place.
 function upgradeNodePlugs(nodes){
@@ -5186,7 +5309,10 @@ const SHARED_FILE_MIGRATIONS = {
     14: () => {},
     // v15 → v16: a document simplified for some inputs may carry what it was simplified from
     // and for (`simplified`, cleanDocumentSimplified; docs/simplify-brief.md); older ones have none.
-    15: () => {}
+    15: () => {},
+    // v16 → v17: its system templates may carry a whole Excel layout (`attachments.excel`, an
+    // fmIDE-excel-mapping file; templates v12); older ones have none.
+    16: () => {}
   },
   'system': {
     // v1 systems were accepted with fields the loader already defaults (periods, ids…);
@@ -5295,10 +5421,13 @@ const FILE_FORMATS = {
   // v8: the Dashboard's charts, `cfg.graph.charts` (step 19 B5); v9: a chart there may be a
   // lines chart, `kind: 'lines'` (fmGraph's lines chart, board file 10); v10: a row's own
   // format may carry Excel's own number format code, `style.excelFormat`; v11: a Dashboard chart
-  // may be fmGraph's Free chart, `kind: 'free'` with its `pieces` (phase F3).
-  'fmIDE-excel-mapping': { current: 11, label: 'ExcelExporter mapping file' },
-  // The person's own Excel style (step 11a): how every cell looks, by role.
-  'fmIDE-excel-style':   { current: 1, label: 'ExcelExporter Excel style file' },
+  // may be fmGraph's Free chart, `kind: 'free'` with its `pieces` (phase F3); v12: readable
+  // workbooks — `cfg.freezePanes` (on unless false), `cfg.negativesInBrackets`, and a row's own
+  // format may be layered over its role's look (`style.layer`).
+  'fmIDE-excel-mapping': { current: 12, label: 'ExcelExporter mapping file' },
+  // The person's own Excel style (step 11a): how every cell looks, by role; v2: `shade`, where a
+  // value row's look goes ('values' or 'row').
+  'fmIDE-excel-style':   { current: 2, label: 'ExcelExporter Excel style file' },
   // The layouts remembered per module (step 11b); v2: a module's block instances' layout, `instance` (step 11d).
   'fmIDE-excel-module-layouts': { current: 2, label: 'ExcelExporter module layouts file' }
 };
@@ -5346,7 +5475,14 @@ const FILE_MIGRATIONS = Object.assign({}, SHARED_FILE_MIGRATIONS, {
     9: (d) => { d.version = 10; return d; },
     // v11: a Dashboard chart may be fmGraph's Free chart (`kind: 'free'`, its `pieces`, each
     // part's `piece`; phase F3); a v10 file has none, so it reads as it is.
-    10: (d) => { d.version = 11; return d; } },
+    10: (d) => { d.version = 11; return d; },
+    // v12: frozen panes (`cfg.freezePanes`, on when left out), negatives in brackets
+    // (`cfg.negativesInBrackets`, off when left out) and layered row formats (`style.layer`); a
+    // v11 file has none of the last two, so it reads as it is — its row formats still replace
+    // the role's look, as they did.
+    11: (d) => { d.version = 12; return d; } },
+  // v2: `shade`. A v1 style shaded whole rows, so it keeps doing so.
+  'fmIDE-excel-style': { 1: (d) => { d.shade = 'row'; d.version = 2; return d; } },
   'fmIDE-excel-module-layouts': { 1: (d) => { d.version = 2; return d; } }
 });
 // Returns { error } or { kind, data (migrated copy), fromVersion, newer, newerParts }.
@@ -5490,6 +5626,9 @@ function reconcileMapping(){
   if(!Array.isArray(mapping.inputRows)) mapping.inputRows = [];   // back-compat for mappings saved before the Inputs tab existed
   if(!mapping.cfg.inputsTab) mapping.cfg.inputsTab = { enabled: false, name: 'Inputs', groupBy: 'tab', orderWithin: 'sheet' };
   if(typeof mapping.cfg.sectionsEnabled !== 'boolean') mapping.cfg.sectionsEnabled = true; // back-compat for mappings saved before the section toggle existed
+  // Mapping file 12: frozen panes on unless turned off; negatives in brackets off unless on.
+  if(typeof mapping.cfg.freezePanes !== 'boolean') mapping.cfg.freezePanes = true;
+  if(typeof mapping.cfg.negativesInBrackets !== 'boolean') mapping.cfg.negativesInBrackets = false;
   const existingIds = new Set(mapping.rows.map(r => r.id));
   // Every canvas has a tab of its own, as a new layout gives it (buildDefaultMapping): a
   // canvas added in fmIDE after this layout was saved gets one now, at the end, named after
@@ -8130,6 +8269,8 @@ function renderAll(){
   $('cfgFrequency').value = mapping.cfg.frequency;
   $('cfgFallbackFormat').value = mapping.cfg.fallbackFormat;
   $('cfgFileName').value = mapping.cfg.fileName;
+  $('cfgFreezePanes').checked = mapping.cfg.freezePanes !== false;
+  $('cfgNegBrackets').checked = mapping.cfg.negativesInBrackets === true;
   $('cfgSectionsEnabled').checked = sectionsEnabled();
   renderExcelStyle();
   renderModuleLayoutsInfo();
@@ -9299,8 +9440,20 @@ function toggleTreeRowStyleEditor(rowEl, row){
     if(!selectedRowIds.has(row.id)) return [row];
     return [...selectedRowIds].map(findRowById).filter(Boolean);
   };
-  // What the editor starts from: the row's own format, else the look it gets today.
-  const st = row.style || (row.isCustom ? {} : treeRowCurrentLook(row));
+  // What the editor starts from: the row's own format, else the look it gets today. A rectangle
+  // row's format is layered (mapping file 12): each part ticked "Role's" stays the role's look;
+  // an older format (no `layer`) is shown with every part its own, so saving it looks the same.
+  const own = row.style || null;
+  const layered = !row.isCustom && (!own || own.layer === true);
+  const look = row.isCustom ? {} : treeRowCurrentLook(row);
+  const has = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
+  const st = row.isCustom ? (own || {}) : {
+    fill: has(own, 'fill') ? own.fill : look.fill,
+    font: { color: (own && own.font && own.font.color) || (look.font && look.font.color) || null,
+            weight: (own && own.font && own.font.weight) || (look.font && look.font.weight) || 'normal' },
+    // Border boxes: the row's own sides (a layered format's are drawn over the role's).
+    border: own && own.border ? own.border : (layered ? { style: 'none' } : look.border)
+  };
   const editor = document.createElement('div');
   editor.className = 'tree-style-editor style-fields';
   editor.addEventListener('click', (ev) => ev.stopPropagation());
@@ -9320,11 +9473,31 @@ function toggleTreeRowStyleEditor(rowEl, row){
   const border = rowBorderField(st);
   [fillInput, fillNone, fontColor, boldChk].forEach((x, i) => x.className = 'fmt-' + ['fill', 'nofill', 'font', 'bold'][i]);
 
+  // "Role's": the part stays as the row's role gives it (rectangle rows only). Changing the
+  // part's own box unticks it; ticking it drops the row's own setting for that part.
+  const roleBox = (cls, on, title) => {
+    if(row.isCustom) return null;
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = cls; cb.checked = on; cb.title = title;
+    return cb;
+  };
+  const fillRole = roleBox('fmt-fill-role', layered && !has(own, 'fill'), 'Keep the fill this row\'s role gives it in the Excel style');
+  const fontRole = roleBox('fmt-font-role', layered && !(own && own.font && own.font.color), 'Keep the font colour this row\'s role gives it in the Excel style');
+  const boldRole = roleBox('fmt-bold-role', layered && !(own && own.font && own.font.weight), 'Keep the boldness this row\'s role gives it in the Excel style');
+  const borderRole = roleBox('fmt-border-role', layered && !(own && own.border && (own.border.only || own.border.style === 'none')),
+    'Keep the border this row\'s role gives it; the sides ticked are drawn over it');
+  [[fillRole, [fillInput, fillNone]], [fontRole, [fontColor]], [boldRole, [boldChk]]].forEach(([role, parts]) => {
+    if(role) parts.forEach(el => el.addEventListener('change', () => { role.checked = false; }));
+  });
+
   editor.appendChild(labeled('Fill', fillInput));
   editor.appendChild(labeled('No fill', fillNone));
+  if(fillRole) editor.appendChild(labeled('Role\'s fill', fillRole));
   editor.appendChild(labeled('Font color', fontColor));
+  if(fontRole) editor.appendChild(labeled('Role\'s colour', fontRole));
   editor.appendChild(labeled('Bold', boldChk));
+  if(boldRole) editor.appendChild(labeled('Role\'s bold', boldRole));
   editor.appendChild(border.el);
+  if(borderRole) border.el.appendChild(labeled('Role\'s border too', borderRole));
 
   // Number format: rectangle rows only (a custom row has no numbers).
   let nfKind = null, nfDec = null, nfCode = null;
@@ -9350,11 +9523,25 @@ function toggleTreeRowStyleEditor(rowEl, row){
   }
 
   function commit(){
-    const fmt = {
-      fill: fillNone.checked ? null : fillInput.value,
-      font: { color: fontColor.value, weight: boldChk.checked ? '700' : 'normal' },
-      border: border.read()
-    };
+    let fmt;
+    if(row.isCustom){
+      fmt = {
+        fill: fillNone.checked ? null : fillInput.value,
+        font: { color: fontColor.value, weight: boldChk.checked ? '700' : 'normal' },
+        border: border.read()
+      };
+    } else {
+      // Layered: only the parts not ticked "Role's".
+      fmt = { layer: true };
+      if(!fillRole.checked) fmt.fill = fillNone.checked ? null : fillInput.value;
+      const font = {};
+      if(!fontRole.checked) font.color = fontColor.value;
+      if(!boldRole.checked) font.weight = boldChk.checked ? '700' : 'normal';
+      if(Object.keys(font).length) fmt.font = font;
+      const sides = border.read();
+      if(borderRole.checked){ if(sides.style !== 'none') fmt.border = sides; }
+      else fmt.border = sides.style === 'none' ? { style: 'none' } : Object.assign(sides, { only: true });
+    }
     if(nfKind){
       nfDec.disabled = !nfKind.value;
       if(nfKind.value) fmt.numberFormat = { kind: nfKind.value, decimals: nfDec.value };
@@ -9374,17 +9561,20 @@ function toggleTreeRowStyleEditor(rowEl, row){
       // A custom row has no numbers; a rectangle row keeps its own number format when the
       // editor says "fmIDE's".
       if(r.isCustom){ delete own.numberFormat; delete own.excelFormat; }
-      r.style = own;
+      // A layered format holding nothing of its own: the row is back to its role's look.
+      if(own.layer && Object.keys(own).length === 1){ if(r.isCustom) r.style = null; else delete r.style; }
+      else r.style = own;
     });
     saveMapping();
     // Mark each changed rectangle row's 🎨 (the tree isn't redrawn, so the editor stays open).
     changed.forEach(r => {
       const entry = !r.isCustom && treeRowElements.find(e => e.id === r.id);
       const btn = entry && entry.el.querySelector('.tree-fmt-btn');
-      if(btn) btn.classList.add('on');
+      if(btn) btn.classList.toggle('on', !!r.style);
     });
   }
-  [fillInput, fillNone, fontColor, boldChk].concat(border.inputs, nfKind ? [nfKind, nfDec, nfCode] : [])
+  [fillInput, fillNone, fontColor, boldChk].concat(border.inputs, nfKind ? [nfKind, nfDec, nfCode] : [],
+    [fillRole, fontRole, boldRole, borderRole].filter(Boolean))
     .forEach(fieldEl => fieldEl.addEventListener('change', commit));
 
   const reset = document.createElement('button'); reset.type = 'button'; reset.className = 'icon fmt-reset';
@@ -9784,7 +9974,9 @@ function buildWorkbook(){
         // styled label, optionally with the period/timeline headers repeated across it.
         // A custom row's own format (set in this tool) is its whole look — it has no
         // semantic colour to protect; otherwise the Labels role.
-        const cellStyle = nodeStyleToExcelCellStyle(row.style) || roleCellStyle('Labels');
+        // A layered format (mapping file 12) adds to the Labels role; an older one is the whole look.
+        const cellStyle = (row.style && row.style.layer ? nodeStyleToExcelCellStyle(withRowFormat(roleStyle('Labels'), row.style))
+          : nodeStyleToExcelCellStyle(row.style)) || roleCellStyle('Labels');
         setCell('A' + excelRow, textCell(row.label, withIndent(cellStyle, row)));
         setCell('B' + excelRow, blankCell(cellStyle));
         setCell(VINTAGE_COL + excelRow, blankCell(cellStyle));
@@ -9905,8 +10097,8 @@ function buildWorkbook(){
           const r = scnBlock.first + k - 1;
           const variant = graphRow && k >= 2 ? graphRow.variants[k - 2] : null;
           // Named after the first fmGraph scenario setting it so (text from the file, written as text).
-          setCell('A' + r, textCell(variant ? variant.name : 'Scenario ' + k, inStyle));   // rename freely in Excel
-          setCell('B' + r, blankCell(inStyle));
+          setCell('A' + r, textCell(variant ? variant.name : 'Scenario ' + k, inStyle));   // rename freely in Excel: a typed cell
+          setCell('B' + r, blankCell(labelSideStyle(inObj)));
           setCell(VINTAGE_COL + r, k === 1 ? { t: 'n', v: 1, s: numStyle } : { t: 'n', f: VINTAGE_COL + (r - 1) + '+1', v: k, s: numStyle });
           for(let h = 0; h < helperColCount; h++) setCell(helperCol(h) + r, blankCell(inStyle));
           for(let p = 0; p < nPeriods; p++){
@@ -9936,9 +10128,10 @@ function buildWorkbook(){
         const inStyle = nodeStyleToExcelCellStyle(inObj);
         const inFmt = numberFormatToExcel(inObj, fallbackFmt);
         const r = sensBaseRow;
-        setCell('A' + r, textCell(row.label, inStyle));
-        setCell('B' + r, blankCell(inStyle));
-        setCell(VINTAGE_COL + r, blankCell(inStyle));
+        const sideStyle = labelSideStyle(inObj); // the label side: plain with "Shade: values only"
+        setCell('A' + r, textCell(row.label, sideStyle));
+        setCell('B' + r, blankCell(sideStyle));
+        setCell(VINTAGE_COL + r, blankCell(sideStyle));
         for(let h = 0; h < helperColCount; h++) setCell(helperCol(h) + r, blankCell(inStyle));
         for(let p = 0; p < nPeriods; p++){
           const content = fitted(() => buildCellContent(row.canvasId, node, p, ctx, tab.name, row.path), p);
@@ -9953,13 +10146,14 @@ function buildWorkbook(){
       // The rows gathering what moves the input (idea 10), grouped in Excel's outline to fold
       // away: each { label, z: number format, f(p): the period's formula or null (blank) }.
       const gatherRows = (first, list) => {
-        const gStyle = withIndent(roleCellStyle('Links'), { indent: rowIndent(row) + 1 });
         const linkStyle = roleCellStyle('Links');
+        const sideStyle = labelSideCellStyle(linkStyle);
+        const gStyle = withIndent(sideStyle, { indent: rowIndent(row) + 1 });
         list.forEach(({ label, z, f }, k) => {
           const r = first + k;
           setCell('A' + r, textCell(label, gStyle));
-          setCell('B' + r, blankCell(linkStyle));
-          setCell(VINTAGE_COL + r, blankCell(linkStyle));
+          setCell('B' + r, blankCell(sideStyle));
+          setCell(VINTAGE_COL + r, blankCell(sideStyle));
           for(let h = 0; h < helperColCount; h++) setCell(helperCol(h) + r, blankCell(linkStyle));
           for(let p = 0; p < nPeriods; p++){
             const formula = f(p);
@@ -9984,7 +10178,9 @@ function buildWorkbook(){
           { label: 'Change by amount (Sensitivity)', z: numFmt, f: () => sum('amtRef') }]);
       }
 
-      const labelStyle = withIndent(cellStyle, row);
+      // The label side (A, B, C): plain with "Shade: values only" (the Excel style), but for bold and size.
+      const sideStyle = labelSideStyle(rowStyleObj);
+      const labelStyle = withIndent(sideStyle, row);
       if(movedBy){
         // "Unit Price after sensitivity": with a base row, built from its name, so a rename there carries.
         const suffix = ' after ' + movedBy;
@@ -9993,7 +10189,7 @@ function buildWorkbook(){
           : textCell((row.label || '') + suffix, labelStyle));
       } else setCell('A' + excelRow, textCell(row.label, labelStyle));
       const uom = rowUnit(canvas, node, row.path);
-      setCell('B' + excelRow, textCell(uom || '', cellStyle));
+      setCell('B' + excelRow, textCell(uom || '', sideStyle));
 
       // Column C: the vintage number of a vertical-block vintage row; for a scenario
       // variable, a link to its "Applied" cell on the Scenarios tab; blank otherwise.
@@ -10001,7 +10197,7 @@ function buildWorkbook(){
         setCell(VINTAGE_COL + excelRow, { t: 'n', f: sheetRef(scenarioSheetName, VINTAGE_COL, scenarioRowOf[row.id], tab.name), v: 1,
           s: roleCellStyle('Links', CENTER) });
       } else {
-        const vStyle = mergeXlStyle(cellStyle, CENTER);
+        const vStyle = mergeXlStyle(sideStyle, CENTER);
         setCell(VINTAGE_COL + excelRow, rowVintage !== null ? { t: 'n', v: rowVintage, s: vStyle } : blankCell(vStyle));
       }
       // Helper cells: this vintage's value of each indexed input of the row's own instance.
@@ -10036,7 +10232,10 @@ function buildWorkbook(){
 
     ws['!ref'] = 'A1:' + colLetter(periodCol(nPeriods - 1)) + lastRow;
     // Key columns (label, UOM, Vintage, helpers) then the periods — same widths on every tab.
-    ws['!cols'] = [{ wch: 28 }, { wch: 8 }, { wch: 8 }].concat(Array.from({ length: helperColCount }, () => ({ wch: 14 })), [{ wch: 2 }], labels.map(() => ({ wch: 13 })));
+    ws['!cols'] = [{ wch: labelColumnWidth(ws) }, { wch: 8 }, { wch: 8 }].concat(Array.from({ length: helperColCount }, () => ({ wch: 14 })), [{ wch: 2 }], labels.map(() => ({ wch: 13 })));
+    // The title, column headings and Period # rows, and every column left of the first period,
+    // stay in view (Settings → Workbook, Freeze headings and labels; on unless turned off).
+    if(mapping.cfg.freezePanes !== false) ws['!freeze'] = { rows: 3, cols: periodCol(0) - 1 };
     ws['!merges'] = merges;
     if(outline.length) ws['!rows'] = outline;
 
@@ -10135,7 +10334,7 @@ function buildWorkbook(){
     const last = scenarioRowOf[scenarioVars[scenarioVars.length - 1].row.id];
     ws['!ref'] = 'A1:' + (nCases ? lastCaseCol : 'F') + last;
     // G stays an empty spacer column before the case columns.
-    ws['!cols'] = [{ wch: 28 }, { wch: 8 }, { wch: 9 }, { wch: 22 }, { wch: 10 }, { wch: 26 }, { wch: 2 }].concat(Array.from({ length: nCases }, () => ({ wch: 10 })));
+    ws['!cols'] = [{ wch: labelColumnWidth(ws) }, { wch: 8 }, { wch: 9 }, { wch: 22 }, { wch: 10 }, { wch: 26 }, { wch: 2 }].concat(Array.from({ length: nCases }, () => ({ wch: 10 })));
     XLSX.utils.book_append_sheet(wb, ws, scenarioSheetName);
     wb.SheetNames.unshift(wb.SheetNames.pop()); // Scenarios first
   }
@@ -10188,6 +10387,25 @@ function appendFunctionsSheet(wb, functionUses, HDR){
 
 // A row's unit: the rectangle's own typed unit, else the one the IR works out for it in
 // this row's block instance (unitOf — the unit fmIDE shows).
+// Column A's width: the tab's longest label from row 2 down (the title, row 1, spans the
+// columns), its indent and bold counted, so line names show in full — at least
+// LABEL_COL_MIN (the width every tab had before) and at most LABEL_COL_MAX characters.
+const LABEL_COL_MIN = 28, LABEL_COL_MAX = 60;
+function labelColumnWidth(ws){
+  let widest = 0;
+  Object.keys(ws).forEach(addr => {
+    const m = /^A(\d+)$/.exec(addr);
+    if(!m || Number(m[1]) < 2) return;
+    const cell = ws[addr];
+    const text = cell && cell.v !== undefined && cell.v !== null ? String(cell.v) : '';
+    if(!text) return;
+    const s = cell.s || {};
+    const indent = s.alignment && Number(s.alignment.indent) > 0 ? Number(s.alignment.indent) : 0;
+    const width = text.length * (s.font && s.font.bold ? 1.1 : 1) + indent * 1.5 + 1;
+    if(width > widest) widest = width;
+  });
+  return Math.max(LABEL_COL_MIN, Math.min(LABEL_COL_MAX, Math.ceil(widest)));
+}
 function rowUnit(canvas, node, path){
   if(!node) return '';
   const parsed = parseRectText(node.text);
@@ -11257,12 +11475,16 @@ const EXCEL_HELP_TOPICS = [
       { see: ['remembered'] },
     ] },
   { id: 'periods-output', group: 'layout', title: 'Period columns and the file name',
-    keywords: 'period columns header label year quarter month frequency file name number format',
-    summary: 'How the period columns are labelled, the fallback number format and the file name.',
+    keywords: 'period columns header label year quarter month frequency file name number format freeze panes frozen brackets negatives label column width',
+    summary: 'How the period columns are labelled, the fallback number format, frozen panes, brackets and the file name.',
     body: [
       { p: 'Each period of fmIDE\'s timeline becomes a column. ⚙ Settings → Workbook only decides how the columns are labelled: the first label (for example 2027) and the frequency (annual, quarterly or monthly).' },
       { p: 'The fallback number format is used for cells whose rectangle has no number format of its own.' },
       { p: 'The output file name is the name of the downloaded workbook.' },
+      { p: 'Freeze headings and labels (on unless you turn it off) keeps each tab\'s title, column headings and Period # rows, and its label columns, in view while you scroll, as Excel\'s View → Freeze Panes does.' },
+      { p: 'Negatives in brackets (off unless you turn it on) writes negative numbers as (1,234) instead of -1,234 for fmIDE\'s number formats and the fallback, with the positive numbers lined up beside them. A row\'s own Excel number format is written as you typed it.' },
+      { p: 'Column A is as wide as the tab\'s longest line name, indent and bold counted: at least 28 characters, at most 60.' },
+      { p: 'These settings are part of this model\'s layout, so they travel with it: in a .fmide document, an exported mapping and a template\'s attached layout.' },
       { see: ['formats', 'generate'] },
     ] },
   { id: 'tabs', group: 'layout', title: 'Tabs',
@@ -11318,6 +11540,7 @@ const EXCEL_HELP_TOPICS = [
       ] },
       { p: 'The tab then says "layout from the template". Change it and your change becomes your own remembered layout.' },
       { tip: 'On your own computer your remembered layout usually comes first. To see the attached one: press Forget on the module\'s tab, choose Layout → Reset Mapping to Defaults…, then load the .fmide document or workspace again.' },
+      { p: 'A system template (a whole model) can carry a whole layout too: every tab, row, label row, row format and setting. Save it here with Layout → Export Mapping, then in fmIDE choose the system template and press 📎 Attach Excel layout… and pick that file. When someone opens the template with Replace current model, the model takes that layout as its own, and it opens here with it. Added alongside another model, the template\'s rectangles get new ids, so its layout is not carried.' },
       { see: ['module-layouts', 'remembered'] },
     ] },
   { id: 'remembered', group: 'layout', title: 'What is remembered, and which layout wins',
@@ -11507,11 +11730,12 @@ const EXCEL_HELP_TOPICS = [
         'Reset to Defaults… puts every role back to ExcelExporter\'s built-in look.',
         'Point at a role\'s name to see which cells it covers.',
       ] },
-      { p: 'In the Tree View, 🎨 on a row gives just that row its own look in this workbook.' },
+      { p: 'Shade, under the roles, says where a row\'s look goes. Values only (the usual choice) puts a value row\'s fill, border and colour on its numbers alone: its label and UOM stay plain, so the eye goes to the cells you type into. Whole row puts it on every cell of the row. An Excel style saved before this choice existed keeps Whole row.' },
+      { p: 'In the Tree View, 🎨 on a row gives just that row its own look in this workbook. Each part — fill, font colour, bold and border — has a Role\'s box, ticked at first: a part left ticked keeps the look the row\'s role gives it, so an input row can be made bold or given a top rule and still be shaded as an input. With Role\'s border too ticked, the sides you tick are drawn over the role\'s border; unticked, only your sides are drawn. A format saved before these boxes existed replaces the role\'s look, as it always did, until you change it.' },
       { p: 'Every colour box opens a grid of ready colours: greys, twelve colours in six shades and the colours already used in your Excel style and this layout\'s rows. Click one, or move with the arrow keys and press Enter; Esc closes it. More… opens your browser\'s own colour box, for an exact colour.' },
       { p: 'A cell\'s fill, font colour, bold and border come from the first of these that is set:' },
       { steps: [
-        'the row\'s own format (🎨 in the Tree View), part of this model\'s layout;',
+        'the row\'s own format (🎨 in the Tree View), part of this model\'s layout — each part not left on Role\'s;',
         'your Excel style for the row\'s role.',
       ] },
       { p: 'fmIDE\'s canvas colours, fonts and borders never reach Excel.' },
@@ -11523,6 +11747,7 @@ const EXCEL_HELP_TOPICS = [
         'fmIDE\'s Inputs or Calculations format, whichever the rectangle is;',
         'the fallback number format (⚙ Settings → Workbook).',
       ] },
+      { p: 'With Negatives in brackets on (⚙ Settings → Workbook), the last four are written with brackets round negatives.' },
       { p: 'Excel number format takes Excel\'s own code, as in Excel\'s Format Cells → Custom: for example #,##0;(#,##0) for brackets round negatives, "£"#,##0 for pounds, 0.0"x" for a multiple or #,##0.0,,"m" for millions. It is written exactly as typed, up to 100 characters and four parts split by ;. A code that can\'t be used (an open quote or bracket, more than four parts) is marked in red and not kept. Reset to the Excel style clears it.' },
       { see: ['tree-view', 'periods-output', 'remembered', 'import-excel'] },
     ] },
@@ -11575,6 +11800,24 @@ const EXCEL_HELP_TOPICS = [
 // ExcelExporter has no command list, so texts name buttons in words. Test group 43 checks it.
 // **A change people will notice adds its entry here in the same pull request.**
 const EXCEL_WHATS_NEW = [
+  { id: 'readable-workbooks', date: '2026-12-13', title: 'Workbooks that are easier to read',
+    summary: 'Frozen headings, line names in full, shading only on the numbers, row formats that keep their role\'s colours, and brackets for negatives.',
+    what: [
+      'Each tab now keeps its title, column headings and Period # rows, and its label columns, in view while you scroll (Excel\'s Freeze Panes). ⚙ Settings → Workbook → Freeze headings and labels turns it off.',
+      'Column A is as wide as the tab\'s longest line name, from 28 up to 60 characters, so long names show in full.',
+      'Shade: values only, the new choice in your Excel style, puts a value row\'s fill, border and colour on its numbers alone; its label and UOM stay plain. Whole row is the look before. An Excel style you saved earlier keeps Whole row.',
+      'A row\'s own format (🎨 in the Tree View) now adds to its role\'s look: each part has a Role\'s box, so an input row can be bold or carry a top rule and stay shaded as an input. Formats saved earlier look as they did.',
+      '⚙ Settings → Workbook → Negatives in brackets writes negative numbers as (1,234), with the positive ones lined up.',
+      'A system template in fmIDE can now carry a whole Excel layout, which a model opened from it with Replace current model starts with.',
+    ],
+    why: 'A model is read far more often than it is built: headings in view, names in full and shading only where numbers are typed make it easier to follow.',
+    how: [
+      'Press ⬇ Generate .xlsx and scroll a tab in Excel: the headings and labels stay.',
+      'Open ⚙ Settings → Excel Style to choose Shade; ⚙ Settings → Workbook for frozen panes and brackets.',
+      'In the Tree View, press 🎨 on an input row, tick Bold: its other parts stay on Role\'s.',
+    ],
+    notes: ['Frozen panes, brackets and row formats are part of the model\'s layout and travel with it; Shade is part of your Excel style.'],
+    see: ['formats', 'periods-output', 'template-layouts'] },
   { id: 'unique-tab-names', date: '2026-11-17', title: 'Long canvas names no longer give two tabs of one name',
     summary: 'Every tab in the workbook now has a name of its own, so Excel opens it without offering to repair it.',
     what: [
@@ -17824,6 +18067,8 @@ $('cfgStartLabel').addEventListener('change', () => { mapping.cfg.startLabel = $
 $('cfgFrequency').addEventListener('change', () => { mapping.cfg.frequency = $('cfgFrequency').value; saveMapping(); });
 $('cfgFallbackFormat').addEventListener('change', () => { mapping.cfg.fallbackFormat = $('cfgFallbackFormat').value; saveMapping(); });
 $('cfgFileName').addEventListener('change', () => { mapping.cfg.fileName = $('cfgFileName').value; saveMapping(); });
+$('cfgFreezePanes').addEventListener('change', () => { mapping.cfg.freezePanes = $('cfgFreezePanes').checked; saveMapping(); });
+$('cfgNegBrackets').addEventListener('change', () => { mapping.cfg.negativesInBrackets = $('cfgNegBrackets').checked; saveMapping(); });
 
 $('btnAddTab').addEventListener('click', () => {
   const n = mapping.tabs.length + 1;

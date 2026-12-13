@@ -209,6 +209,9 @@ function numberFormatToExcel(style, fallback){
   // A row's own Excel code (cleanRowFormat checked it; checked again, as it is written as is).
   const own = style && cleanExcelNumberFormat(style.excelFormat);
   if(own) return own;
+  return withNegativesInBrackets(modelNumberFormatCode(style, fallback));
+}
+function modelNumberFormatCode(style, fallback){
   const nf = style && style.numberFormat;
   if(!nf || !nf.kind || nf.kind === 'general') return fallback || 'General';
   const decimals = typeof nf.decimals === 'number' ? nf.decimals : 2;
@@ -217,5 +220,13 @@ function numberFormatToExcel(style, fallback){
   if(nf.kind === 'percent') return '0' + zeros + '%';
   if(nf.kind === 'currency') return '"' + (nf.currencySymbol || '$') + '"#,##0' + zeros;
   return fallback || 'General';
+}
+// Settings → Workbook, Negatives in brackets (mapping file 12): a one-part code becomes the
+// accounting form, positives padded by a bracket's width so the digits line up —
+// #,##0 → #,##0_);(#,##0). General and codes that already have parts are left as they are.
+function withNegativesInBrackets(code){
+  if(!(typeof mapping !== 'undefined' && mapping && mapping.cfg && mapping.cfg.negativesInBrackets === true)) return code;
+  if(!code || /^general$/i.test(code) || code.includes(';')) return code;
+  return code + '_);(' + code + ')';
 }
 

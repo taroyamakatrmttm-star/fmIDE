@@ -17,10 +17,13 @@ const FILE_FORMATS = {
   // v8: the Dashboard's charts, `cfg.graph.charts` (step 19 B5); v9: a chart there may be a
   // lines chart, `kind: 'lines'` (fmGraph's lines chart, board file 10); v10: a row's own
   // format may carry Excel's own number format code, `style.excelFormat`; v11: a Dashboard chart
-  // may be fmGraph's Free chart, `kind: 'free'` with its `pieces` (phase F3).
-  'fmIDE-excel-mapping': { current: 11, label: 'ExcelExporter mapping file' },
-  // The person's own Excel style (step 11a): how every cell looks, by role.
-  'fmIDE-excel-style':   { current: 1, label: 'ExcelExporter Excel style file' },
+  // may be fmGraph's Free chart, `kind: 'free'` with its `pieces` (phase F3); v12: readable
+  // workbooks — `cfg.freezePanes` (on unless false), `cfg.negativesInBrackets`, and a row's own
+  // format may be layered over its role's look (`style.layer`).
+  'fmIDE-excel-mapping': { current: 12, label: 'ExcelExporter mapping file' },
+  // The person's own Excel style (step 11a): how every cell looks, by role; v2: `shade`, where a
+  // value row's look goes ('values' or 'row').
+  'fmIDE-excel-style':   { current: 2, label: 'ExcelExporter Excel style file' },
   // The layouts remembered per module (step 11b); v2: a module's block instances' layout, `instance` (step 11d).
   'fmIDE-excel-module-layouts': { current: 2, label: 'ExcelExporter module layouts file' }
 };
@@ -68,7 +71,14 @@ const FILE_MIGRATIONS = Object.assign({}, SHARED_FILE_MIGRATIONS, {
     9: (d) => { d.version = 10; return d; },
     // v11: a Dashboard chart may be fmGraph's Free chart (`kind: 'free'`, its `pieces`, each
     // part's `piece`; phase F3); a v10 file has none, so it reads as it is.
-    10: (d) => { d.version = 11; return d; } },
+    10: (d) => { d.version = 11; return d; },
+    // v12: frozen panes (`cfg.freezePanes`, on when left out), negatives in brackets
+    // (`cfg.negativesInBrackets`, off when left out) and layered row formats (`style.layer`); a
+    // v11 file has none of the last two, so it reads as it is — its row formats still replace
+    // the role's look, as they did.
+    11: (d) => { d.version = 12; return d; } },
+  // v2: `shade`. A v1 style shaded whole rows, so it keeps doing so.
+  'fmIDE-excel-style': { 1: (d) => { d.shade = 'row'; d.version = 2; return d; } },
   'fmIDE-excel-module-layouts': { 1: (d) => { d.version = 2; return d; } }
 });
 // Returns { error } or { kind, data (migrated copy), fromVersion, newer, newerParts }.
@@ -212,6 +222,9 @@ function reconcileMapping(){
   if(!Array.isArray(mapping.inputRows)) mapping.inputRows = [];   // back-compat for mappings saved before the Inputs tab existed
   if(!mapping.cfg.inputsTab) mapping.cfg.inputsTab = { enabled: false, name: 'Inputs', groupBy: 'tab', orderWithin: 'sheet' };
   if(typeof mapping.cfg.sectionsEnabled !== 'boolean') mapping.cfg.sectionsEnabled = true; // back-compat for mappings saved before the section toggle existed
+  // Mapping file 12: frozen panes on unless turned off; negatives in brackets off unless on.
+  if(typeof mapping.cfg.freezePanes !== 'boolean') mapping.cfg.freezePanes = true;
+  if(typeof mapping.cfg.negativesInBrackets !== 'boolean') mapping.cfg.negativesInBrackets = false;
   const existingIds = new Set(mapping.rows.map(r => r.id));
   // Every canvas has a tab of its own, as a new layout gives it (buildDefaultMapping): a
   // canvas added in fmIDE after this layout was saved gets one now, at the end, named after

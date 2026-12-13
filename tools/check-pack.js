@@ -222,7 +222,7 @@ function checkAttachments(t, where, out){
   if(t.attachments === undefined) return;
   const clean = S.cleanTemplateAttachments(t.attachments, t.family, t.kind);
   if(!clean || JSON.stringify(clean) !== JSON.stringify(t.attachments)){
-    out.error(where, `Its attachments ("attachments") aren't what fmIDE keeps: only a canvas template's Excel layout and a canvas or system template's fmGraph board (in its template form), made for this template's family, as plain data of at most ${S.TEMPLATE_ATTACHMENT_LIMITS.bytes / 1024} KB. fmIDE would drop them.`);
+    out.error(where, `Its attachments ("attachments") aren't what fmIDE keeps: only a canvas template's Excel layout, a system template's whole Excel layout (an fmIDE-excel-mapping file, at most ${S.SYSTEM_EXCEL_ATTACHMENT_LIMITS.bytes / 1024} KB) and a canvas or system template's fmGraph board (in its template form), made for this template's family, as plain data of at most ${S.TEMPLATE_ATTACHMENT_LIMITS.bytes / 1024} KB. fmIDE would drop them.`);
     return;
   }
   const texts = [];
@@ -230,7 +230,8 @@ function checkAttachments(t, where, out){
   walk(t.attachments);
   const hidden = texts.map(hiddenCharacter).find(Boolean);
   if(hidden) out.error(where, `A text in its attachments contains a hidden character (${hidden}).`);
-  if(t.attachments.excel) out.note(where, 'It carries an Excel layout for ExcelExporter (checked there when it is used).');
+  if(t.attachments.excel) out.note(where, t.kind === 'system' ? 'It carries a whole Excel layout for ExcelExporter, used when it replaces the model (checked there when it is used).'
+    : 'It carries an Excel layout for ExcelExporter (checked there when it is used).');
   if(t.attachments.graph) out.note(where, 'It carries an fmGraph board.');
 }
 

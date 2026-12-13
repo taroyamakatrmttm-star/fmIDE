@@ -66,7 +66,7 @@ test('the window: the boards\' sliders, Work out, the list, Keep anyway, and the
   // Unsaved, saved as workspace 16 with its record and its board; the file it came from is unchanged.
   expect(await page.evaluate(() => document.title)).toContain('•');
   const { data } = await F.downloadJson(page, () => page.evaluate(() => fm.exportWorkspace()));
-  expect(data.version).toBe(16);
+  expect(data.version).toBe(17);
   expect(data.simplified.from).toBe('Profit plan');
   expect(data.graphBoards.boards[0].items.length).toBe(2);
   expect(JSON.parse(fs.readFileSync(file, 'utf8')).simplified).toBeUndefined();
@@ -137,7 +137,7 @@ test('fm.simplifyPlan and fm.simplifyForInputs: the plan, the copy, its numbers,
   const [download] = await Promise.all([page.waitForEvent('download'), page.evaluate((inputs) => fm.simplifyForInputs({ inputs, download: true }), UNITS)]);
   expect(download.suggestedFilename()).toBe('Profit plan (simplified) (simplified).fmide');
   const saved = JSON.parse(fs.readFileSync(await download.path(), 'utf8'));
-  expect([saved.kind, saved.version, saved.simplified.kept]).toEqual(['fmIDE-workspace', 16, 7]);
+  expect([saved.kind, saved.version, saved.simplified.kept]).toEqual(['fmIDE-workspace', 17, 7]);
 });
 
 test('a document\'s record read from a file is checked: text stays text, numbers are numbers, lists are capped', async ({ page }, testInfo) => {

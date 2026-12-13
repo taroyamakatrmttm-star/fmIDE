@@ -5,7 +5,7 @@
 // (docs/file-formats.md). To change one of these formats: raise its version here and add
 // SHARED_FILE_MIGRATIONS[kind][oldVersion], which upgrades a copy of an old payload by
 // exactly one version.
-export const SHARED_FILE_VERSIONS = { 'system': 9, 'fmIDE-workspace': 16 };
+export const SHARED_FILE_VERSIONS = { 'system': 9, 'fmIDE-workspace': 17 };
 // Before system v3 (module v2) a rectangle had one plug name, `plug: "Revenue"`; now it
 // has a list, `plugs: ["Revenue", …]`. Upgrades a list of nodes in place.
 export function upgradeNodePlugs(nodes){
@@ -108,7 +108,10 @@ export const SHARED_FILE_MIGRATIONS = {
     14: () => {},
     // v15 → v16: a document simplified for some inputs may carry what it was simplified from
     // and for (`simplified`, cleanDocumentSimplified; docs/simplify-brief.md); older ones have none.
-    15: () => {}
+    15: () => {},
+    // v16 → v17: its system templates may carry a whole Excel layout (`attachments.excel`, an
+    // fmIDE-excel-mapping file; templates v12); older ones have none.
+    16: () => {}
   },
   'system': {
     // v1 systems were accepted with fields the loader already defaults (periods, ids…);

@@ -1381,6 +1381,16 @@ The episodes (`tools/course.js`, `tools/course/*.js`) in Node; one real film (`t
 - **The cards**: plain pages (doctype, no script, link, `@import`, `url(`, `http` or handler) with their words escaped.
 - **The film** (ffmpeg): A03 filmed — 1920 × 1080, its length, a sound track; `parts.json` (kind `fmIDE-course-parts`) listing every part, each clip there; each scene's captions said in order; the `.srt`, the script and `course.md`; joined alone, the same length and its chapter at 0:00.
 
+### 103. Readable workbooks (`tests/103-excel-readable.spec.js`; `npm run test:excel`; branch `claude/excel-readable-layouts-579b0f`)
+ExcelExporter's workbook made easier to read, checked in the written `.xlsx` (exceljs and the sheet XML):
+- **Frozen panes**: on by default — every model tab's sheet view has a frozen pane below row 3 and right of the label columns; `#cfgFreezePanes` unticked → none; the setting is saved in the layout (`cfg.freezePanes`).
+- **Negatives in brackets**: off by default (fmIDE's formats as they are); `#cfgNegBrackets` ticked → fmIDE's formats and the fallback end in `_);(…)`; a row's own Excel code is written unchanged.
+- **The label column**: column A's width is at least 28 and at most 60 characters, wider for a long line name.
+- **Shade**: `#cfgExcelShade` is Values only by default — an input row's period cells have the Inputs fill, its label and UOM cells none; Whole row shades the label too; the choice is exported in the Excel style (`shade`).
+- **A row's own format laid over its role** (the Tree view's 🎨 with the Role's boxes): an input row given bold and a top border keeps the Inputs fill and its other border sides; the layout stores `style.layer: true` with only those parts.
+- **Older and hostile formats**: a row format without `layer` (`formats/map-v11.json`) still replaces the role's look; a layered format with bad colours, sides and kinds keeps only what is valid.
+Changed with it: groups 4 (the Excel style exports version 2 with `shade`; a version 1 style reads as Whole row), 6 (mapping 12, Excel style 2, workspace 17, templates 12; `map-v11.json`, `map-newer-v13.json`, `ws-v16.json`, `templates-v11.json`, `excel-style-v1.json`), 7 (a label cell is plain with Values only; border checks on the numbers), 23 (pack 6; a version 5 pack still passes), 37 (a system template carries a whole Excel layout, given to the model on Replace, refused when it isn't one; the pack checker's note), and the version numbers in 14, 16, 20, 22, 50, 53, 67, 77, 90, 99 and 100.
+
 ## Deliverable
 - The suite, `package.json`, the GitHub Actions workflow, and a short `tests/README.md` on how to run it and how to update snapshots.
 - Everything passes against the current apps. If a check fails against the current apps, report it rather than weakening the test.

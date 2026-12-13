@@ -165,7 +165,7 @@ test('import: a version with a taken number but different content becomes the ne
   const [chosen] = await Promise.all([page.waitForEvent('download'), picker(page).locator('button', { hasText: '⇩ Export Templates' }).click()]);
   const exported = JSON.parse(fs.readFileSync(await chosen.path(), 'utf8'));
   expect(exported.kind).toBe('fmIDE-templates');
-  expect(exported.version).toBe(11);
+  expect(exported.version).toBe(12);
   await closeTemplates(page);
   // Their v2 holds something else; their v3 is new here.
   const theirs = JSON.parse(JSON.stringify(exported));
@@ -273,19 +273,19 @@ test('a v1 workspace: its templates become families, and it saves as the current
   await F.importViaCommand(page, 'importWorkspace', fixture('formats', 'ws-v1-templates.json'));
   await F.acceptAll(page);
   const { data } = await F.downloadJson(page, () => page.evaluate(() => fm.exportWorkspace()));
-  expect(data.version).toBe(16);
+  expect(data.version).toBe(17);
   expect(data.templates.map(t => [t.name, t.version, t.note])).toEqual([['Old Revenue', 1, ''], ['Old Costs', 1, '']]);
   data.templates.forEach(t => expect(t.family).toMatch(UID));
   expect(await insertedRevenue(page, 'Old Revenue@1')).toBe(100);
 });
 
-test('a workspace from a newer fmIDE (version 16) asks before opening', async ({ page }, testInfo) => {
+test('a workspace from a newer fmIDE (version 18) asks before opening', async ({ page }, testInfo) => {
   const path = testInfo.outputPath('newer.json');
   const ws = JSON.parse(fs.readFileSync(fixture('formats', 'ws-v1-templates.json'), 'utf8'));
-  ws.version = 17;
+  ws.version = 18;
   fs.writeFileSync(path, JSON.stringify(ws));
   await F.importViaCommand(page, 'importWorkspace', path);
-  expect(await F.dialogText(page)).toMatch(/^This workspace was saved by a newer version of fmIDE \(format version 17; this fmIDE reads up to version 16\)/);
+  expect(await F.dialogText(page)).toMatch(/^This workspace was saved by a newer version of fmIDE \(format version 18; this fmIDE reads up to version 17\)/);
 });
 
 // ---------- untrusted text ----------

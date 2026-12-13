@@ -63,9 +63,34 @@ function cleanExcelStyle(roles){
   return out;
 }
 function excelStylePayload(){
-  return { kind: 'fmIDE-excel-style', version: FILE_FORMATS['fmIDE-excel-style'].current, roles: JSON.parse(JSON.stringify(excelStyle)) };
+  return { kind: 'fmIDE-excel-style', version: FILE_FORMATS['fmIDE-excel-style'].current, roles: JSON.parse(JSON.stringify(excelStyle)), shade: excelShade };
 }
 let excelStyle = defaultExcelStyle();
+// Where a value row's look goes (Excel style file v2, the owner's decision of 13 December 2026):
+// 'values' — the fill, border and the role's font colour on the period cells only, the label,
+// UOM and column C plain (best practice: shade only what a person reads as numbers); 'row' —
+// every cell of the row, as before. A style saved before v2 is read as 'row' (its upgrade), so
+// nobody's look changes unasked; anyone without a saved style gets 'values'.
+const EXCEL_SHADES = ['values', 'row'];
+const EXCEL_SHADE_DEFAULT = 'values';
+let excelShade = EXCEL_SHADE_DEFAULT;
+function cleanExcelShade(v){ return EXCEL_SHADES.includes(v) ? v : EXCEL_SHADE_DEFAULT; }
+// The look of a value row's label-side cells (A, B, C) from the row's whole look: all of it
+// with 'row'; with 'values', only its bold and font size (no fill, border or colour).
+function labelSideStyle(styleObj){
+  if(excelShade === 'row') return nodeStyleToExcelCellStyle(styleObj);
+  const f = (styleObj && styleObj.font) || {};
+  return nodeStyleToExcelCellStyle({ font: { weight: f.weight, size: f.size } });
+}
+// The same for a structural cell of a role (an Excel cell style already made).
+function labelSideCellStyle(cellStyle){
+  if(excelShade === 'row' || !cellStyle) return cellStyle;
+  const f = cellStyle.font || {};
+  const out = {};
+  if(f.bold || f.sz){ out.font = {}; if(f.bold) out.font.bold = true; if(f.sz) out.font.sz = f.sz; }
+  if(cellStyle.alignment) out.alignment = Object.assign({}, cellStyle.alignment);
+  return Object.keys(out).length ? out : null;
+}
 
 // A role's style (the shape fmIDE's styles have, which nodeStyleToExcelCellStyle reads).
 function roleStyle(name){ return excelStyle[name] || null; }
@@ -124,7 +149,12 @@ const CENTER = { alignment: { horizontal: 'center' } };
 // ---------- A row's own format and indent (set in the Tree view) ----------
 // row.style on a custom row is its whole look; on a rectangle row it overrides what the
 // role and the rectangle give it: fill, font colour, bold, border, and (optionally) the
-// number format. row.indent: how many steps the label (column A) is indented, like Excel's
+// number format. A **layered** format (`layer: true`, mapping file 12; what the Tree view
+// writes since) names only what it changes and adds that to the role's look: `fill` (a colour,
+// or null for none), `font.color`, `font.weight`, and `border` — sides drawn over the role's
+// border, or with `only` in place of it, or `{ style: 'none' }` for no border at all; anything
+// it leaves out stays the role's. A format without `layer` (older files) replaces the role's
+// look, exactly as before. row.indent: how many steps the label (column A) is indented, like Excel's
 // Increase Indent (Alt+H+6). Both come from saved layouts and mapping files, so they are
 // read through cleanRowFormat / rowIndent: colours checked, numbers forced and bounded.
 const ROW_INDENT_MAX = 15;
@@ -132,10 +162,36 @@ const ROW_NUMBER_KINDS = ['general', 'number', 'percent', 'currency'];
 function cleanHexColor(v){ return typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : null; }
 function cleanRowFormat(st){
   if(!st || typeof st !== 'object' || Array.isArray(st)) return null;
+  if(st.layer === true) return cleanLayeredRowFormat(st);
   const out = { fill: cleanHexColor(st.fill) };
   const f = st.font && typeof st.font === 'object' ? st.font : {};
   out.font = { color: cleanHexColor(f.color) || '#1e293b', weight: (f.weight === '700' || f.weight === 'bold') ? '700' : 'normal' };
   out.border = cleanRowBorder(st.border);
+  addRowNumberFormat(out, st);
+  return out;
+}
+// A layered row format (see above): only what it names, each checked.
+function cleanLayeredRowFormat(st){
+  const out = { layer: true };
+  if(Object.prototype.hasOwnProperty.call(st, 'fill')) out.fill = cleanHexColor(st.fill);
+  const f = st.font && typeof st.font === 'object' && !Array.isArray(st.font) ? st.font : null;
+  if(f){
+    const font = {};
+    const c = cleanHexColor(f.color);
+    if(c) font.color = c;
+    if(f.weight === '700' || f.weight === 'bold') font.weight = '700';
+    else if(f.weight === 'normal') font.weight = 'normal';
+    if(Object.keys(font).length) out.font = font;
+  }
+  if(st.border && typeof st.border === 'object' && !Array.isArray(st.border)){
+    const b = cleanRowBorder(st.border);
+    if(b.style !== 'none' && st.border.only === true) b.only = true;
+    out.border = b;
+  }
+  addRowNumberFormat(out, st);
+  return out;
+}
+function addRowNumberFormat(out, st){
   const nf = st.numberFormat;
   if(nf && typeof nf === 'object' && ROW_NUMBER_KINDS.includes(nf.kind)){
     const d = Math.round(Number(nf.decimals));
@@ -144,7 +200,6 @@ function cleanRowFormat(st){
   }
   const code = cleanExcelNumberFormat(st.excelFormat);
   if(code) out.excelFormat = code;
-  return out;
 }
 // A row's own Excel number format code (`excelFormat`, such as #,##0;(#,##0) or 0.0"x"),
 // written as it is and winning over the row's other number format. From files, so checked:
@@ -189,6 +244,7 @@ function rowIndent(row){
 // A rectangle row's style (fmIDE-style object) with the row's own format laid over it.
 function withRowFormat(base, fmt){
   if(!fmt) return base;
+  if(fmt.layer) return withLayeredRowFormat(base, fmt);
   const out = JSON.parse(JSON.stringify(base || {}));
   out.fill = fmt.fill || null;
   out.font = Object.assign({}, out.font || {}, { color: fmt.font.color, weight: fmt.font.weight });
@@ -196,6 +252,27 @@ function withRowFormat(base, fmt){
   if(fmt.border.sides) out.border.sides = fmt.border.sides.slice();
   if(fmt.numberFormat) out.numberFormat = fmt.numberFormat;
   if(fmt.excelFormat) out.excelFormat = fmt.excelFormat; // Excel's own code: wins (numberFormatToExcel)
+  return out;
+}
+// A layered format over the role's look: only what it names changes. Sides drawn over the
+// role's border go in `borderOver`, which nodeStyleToExcelCellStyle lays over the role's sides.
+function withLayeredRowFormat(base, fmt){
+  const out = JSON.parse(JSON.stringify(base || {}));
+  if(Object.prototype.hasOwnProperty.call(fmt, 'fill')) out.fill = fmt.fill || null;
+  if(fmt.font){
+    out.font = Object.assign({}, out.font || {});
+    if(fmt.font.color) out.font.color = fmt.font.color;
+    if(fmt.font.weight) out.font.weight = fmt.font.weight;
+  }
+  const b = fmt.border;
+  if(b){
+    const sides = Array.isArray(b.sides) ? b.sides.slice() : EXCEL_SIDES.slice();
+    if(b.style === 'none') out.border = { style: 'none' };
+    else if(b.only) out.border = { style: 'solid', color: b.color, sides };
+    else out.borderOver = { color: b.color, sides };
+  }
+  if(fmt.numberFormat) out.numberFormat = fmt.numberFormat;
+  if(fmt.excelFormat) out.excelFormat = fmt.excelFormat;
   return out;
 }
 // The label cell's Excel style: the row's style plus its indent.
@@ -236,6 +313,13 @@ function nodeStyleToExcelCellStyle(style){
     const sides = Array.isArray(style.border.sides) ? style.border.sides : ['top', 'bottom', 'left', 'right'];
     const b = {};
     sides.forEach(k => { if(['top', 'bottom', 'left', 'right'].includes(k)) b[k] = edge; });
+    if(Object.keys(b).length) s.border = b;
+  }
+  // A layered row format's own sides, drawn over whatever the role gives (withLayeredRowFormat).
+  if(style.borderOver && Array.isArray(style.borderOver.sides)){
+    const edge = { style: 'thin', color: { rgb: styleColorToRgbHex(style.borderOver.color) || '94A3B8' } };
+    const b = Object.assign({}, s.border || {});
+    style.borderOver.sides.forEach(k => { if(['top', 'bottom', 'left', 'right'].includes(k)) b[k] = edge; });
     if(Object.keys(b).length) s.border = b;
   }
   return Object.keys(s).length ? s : null;
@@ -402,7 +486,7 @@ function buildDefaultMapping(m){
   return {
     tabs, rows,
     customRows: [],
-    cfg: { startLabel: '2027', frequency: 'annual', fallbackFormat: '#,##0', fileName: 'fmIDE-export', sectionsEnabled: false }
+    cfg: { startLabel: '2027', frequency: 'annual', fallbackFormat: '#,##0', fileName: 'fmIDE-export', sectionsEnabled: false, freezePanes: true, negativesInBrackets: false }
   };
 }
 

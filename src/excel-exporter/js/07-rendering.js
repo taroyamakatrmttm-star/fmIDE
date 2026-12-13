@@ -9,6 +9,8 @@ function renderAll(){
   $('cfgFrequency').value = mapping.cfg.frequency;
   $('cfgFallbackFormat').value = mapping.cfg.fallbackFormat;
   $('cfgFileName').value = mapping.cfg.fileName;
+  $('cfgFreezePanes').checked = mapping.cfg.freezePanes !== false;
+  $('cfgNegBrackets').checked = mapping.cfg.negativesInBrackets === true;
   $('cfgSectionsEnabled').checked = sectionsEnabled();
   renderExcelStyle();
   renderModuleLayoutsInfo();

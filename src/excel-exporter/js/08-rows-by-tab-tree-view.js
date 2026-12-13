@@ -584,8 +584,20 @@ function toggleTreeRowStyleEditor(rowEl, row){
     if(!selectedRowIds.has(row.id)) return [row];
     return [...selectedRowIds].map(findRowById).filter(Boolean);
   };
-  // What the editor starts from: the row's own format, else the look it gets today.
-  const st = row.style || (row.isCustom ? {} : treeRowCurrentLook(row));
+  // What the editor starts from: the row's own format, else the look it gets today. A rectangle
+  // row's format is layered (mapping file 12): each part ticked "Role's" stays the role's look;
+  // an older format (no `layer`) is shown with every part its own, so saving it looks the same.
+  const own = row.style || null;
+  const layered = !row.isCustom && (!own || own.layer === true);
+  const look = row.isCustom ? {} : treeRowCurrentLook(row);
+  const has = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
+  const st = row.isCustom ? (own || {}) : {
+    fill: has(own, 'fill') ? own.fill : look.fill,
+    font: { color: (own && own.font && own.font.color) || (look.font && look.font.color) || null,
+            weight: (own && own.font && own.font.weight) || (look.font && look.font.weight) || 'normal' },
+    // Border boxes: the row's own sides (a layered format's are drawn over the role's).
+    border: own && own.border ? own.border : (layered ? { style: 'none' } : look.border)
+  };
   const editor = document.createElement('div');
   editor.className = 'tree-style-editor style-fields';
   editor.addEventListener('click', (ev) => ev.stopPropagation());
@@ -605,11 +617,31 @@ function toggleTreeRowStyleEditor(rowEl, row){
   const border = rowBorderField(st);
   [fillInput, fillNone, fontColor, boldChk].forEach((x, i) => x.className = 'fmt-' + ['fill', 'nofill', 'font', 'bold'][i]);
 
+  // "Role's": the part stays as the row's role gives it (rectangle rows only). Changing the
+  // part's own box unticks it; ticking it drops the row's own setting for that part.
+  const roleBox = (cls, on, title) => {
+    if(row.isCustom) return null;
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = cls; cb.checked = on; cb.title = title;
+    return cb;
+  };
+  const fillRole = roleBox('fmt-fill-role', layered && !has(own, 'fill'), 'Keep the fill this row\'s role gives it in the Excel style');
+  const fontRole = roleBox('fmt-font-role', layered && !(own && own.font && own.font.color), 'Keep the font colour this row\'s role gives it in the Excel style');
+  const boldRole = roleBox('fmt-bold-role', layered && !(own && own.font && own.font.weight), 'Keep the boldness this row\'s role gives it in the Excel style');
+  const borderRole = roleBox('fmt-border-role', layered && !(own && own.border && (own.border.only || own.border.style === 'none')),
+    'Keep the border this row\'s role gives it; the sides ticked are drawn over it');
+  [[fillRole, [fillInput, fillNone]], [fontRole, [fontColor]], [boldRole, [boldChk]]].forEach(([role, parts]) => {
+    if(role) parts.forEach(el => el.addEventListener('change', () => { role.checked = false; }));
+  });
+
   editor.appendChild(labeled('Fill', fillInput));
   editor.appendChild(labeled('No fill', fillNone));
+  if(fillRole) editor.appendChild(labeled('Role\'s fill', fillRole));
   editor.appendChild(labeled('Font color', fontColor));
+  if(fontRole) editor.appendChild(labeled('Role\'s colour', fontRole));
   editor.appendChild(labeled('Bold', boldChk));
+  if(boldRole) editor.appendChild(labeled('Role\'s bold', boldRole));
   editor.appendChild(border.el);
+  if(borderRole) border.el.appendChild(labeled('Role\'s border too', borderRole));
 
   // Number format: rectangle rows only (a custom row has no numbers).
   let nfKind = null, nfDec = null, nfCode = null;
@@ -635,11 +667,25 @@ function toggleTreeRowStyleEditor(rowEl, row){
   }
 
   function commit(){
-    const fmt = {
-      fill: fillNone.checked ? null : fillInput.value,
-      font: { color: fontColor.value, weight: boldChk.checked ? '700' : 'normal' },
-      border: border.read()
-    };
+    let fmt;
+    if(row.isCustom){
+      fmt = {
+        fill: fillNone.checked ? null : fillInput.value,
+        font: { color: fontColor.value, weight: boldChk.checked ? '700' : 'normal' },
+        border: border.read()
+      };
+    } else {
+      // Layered: only the parts not ticked "Role's".
+      fmt = { layer: true };
+      if(!fillRole.checked) fmt.fill = fillNone.checked ? null : fillInput.value;
+      const font = {};
+      if(!fontRole.checked) font.color = fontColor.value;
+      if(!boldRole.checked) font.weight = boldChk.checked ? '700' : 'normal';
+      if(Object.keys(font).length) fmt.font = font;
+      const sides = border.read();
+      if(borderRole.checked){ if(sides.style !== 'none') fmt.border = sides; }
+      else fmt.border = sides.style === 'none' ? { style: 'none' } : Object.assign(sides, { only: true });
+    }
     if(nfKind){
       nfDec.disabled = !nfKind.value;
       if(nfKind.value) fmt.numberFormat = { kind: nfKind.value, decimals: nfDec.value };
@@ -659,17 +705,20 @@ function toggleTreeRowStyleEditor(rowEl, row){
       // A custom row has no numbers; a rectangle row keeps its own number format when the
       // editor says "fmIDE's".
       if(r.isCustom){ delete own.numberFormat; delete own.excelFormat; }
-      r.style = own;
+      // A layered format holding nothing of its own: the row is back to its role's look.
+      if(own.layer && Object.keys(own).length === 1){ if(r.isCustom) r.style = null; else delete r.style; }
+      else r.style = own;
     });
     saveMapping();
     // Mark each changed rectangle row's 🎨 (the tree isn't redrawn, so the editor stays open).
     changed.forEach(r => {
       const entry = !r.isCustom && treeRowElements.find(e => e.id === r.id);
       const btn = entry && entry.el.querySelector('.tree-fmt-btn');
-      if(btn) btn.classList.add('on');
+      if(btn) btn.classList.toggle('on', !!r.style);
     });
   }
-  [fillInput, fillNone, fontColor, boldChk].concat(border.inputs, nfKind ? [nfKind, nfDec, nfCode] : [])
+  [fillInput, fillNone, fontColor, boldChk].concat(border.inputs, nfKind ? [nfKind, nfDec, nfCode] : [],
+    [fillRole, fontRole, boldRole, borderRole].filter(Boolean))
     .forEach(fieldEl => fieldEl.addEventListener('change', commit));
 
   const reset = document.createElement('button'); reset.type = 'button'; reset.className = 'icon fmt-reset';
