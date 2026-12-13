@@ -209,7 +209,7 @@ export var XLSX = (function(){
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
       '<worksheet xmlns="' + NS_MAIN + '" xmlns:r="' + NS_REL + '"' +
       (ctrls.length ? ' xmlns:mc="' + NS_MC + '" xmlns:x14="' + NS_X14 + '" xmlns:xdr="' + NS_XDR + '"' : '') + '>' +
-      '<dimension ref="' + ref + '"/><sheetViews><sheetView workbookViewId="0"/></sheetViews>' +
+      '<dimension ref="' + ref + '"/><sheetViews>' + sheetViewXml(ws) + '</sheetViews>' +
       '<sheetFormatPr defaultRowHeight="15"' + (maxLevel ? ' outlineLevelRow="' + maxLevel + '"' : '') + '/>' + cols + '<sheetData>' + rowXml + '</sheetData>' + merges +
       '<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/>' +
       (ids.drawing ? '<drawing r:id="' + ids.drawing + '"/>' : '') +
@@ -217,6 +217,19 @@ export var XLSX = (function(){
       // The controls list in an x14 choice too, as Excel writes it (the iPad's Excel wants it so).
       (ctrls.length ? '<mc:AlternateContent><mc:Choice Requires="x14"><controls>' + ctrls.map((x, i) => controlXml(x, i, vmlIndex, ids.ctrls[i])).join('') + '</controls></mc:Choice></mc:AlternateContent>' : '') +
       '</worksheet>';
+  }
+  // The sheet's view: frozen panes when ws['!freeze'] = { rows, cols } — the rows above and the
+  // columns left of the first scrolling cell stay in view (Excel's View → Freeze Panes). Whole
+  // numbers, 0–1000 rows and 0–100 columns; none of either: no pane.
+  function sheetViewXml(ws){
+    const fz = ws && ws['!freeze'] && typeof ws['!freeze'] === 'object' ? ws['!freeze'] : null;
+    const count = (v, max) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.max(0, Math.min(max, n)) : 0; };
+    const rowsUp = fz ? count(fz.rows, 1000) : 0, colsLeft = fz ? count(fz.cols, 100) : 0;
+    if(!rowsUp && !colsLeft) return '<sheetView workbookViewId="0"/>';
+    const pane = rowsUp && colsLeft ? 'bottomRight' : rowsUp ? 'bottomLeft' : 'topRight';
+    const topLeft = encodeCell(rowsUp, colsLeft);
+    return '<sheetView workbookViewId="0"><pane' + (colsLeft ? ' xSplit="' + colsLeft + '"' : '') + (rowsUp ? ' ySplit="' + rowsUp + '"' : '') +
+      ' topLeftCell="' + topLeft + '" activePane="' + pane + '" state="frozen"/><selection pane="' + pane + '" activeCell="' + topLeft + '" sqref="' + topLeft + '"/></sheetView>';
   }
   // The relationship ids a worksheet uses: rId1 the drawing (if it has charts or controls), then
   // the VML drawing and each control's properties (if any controls).

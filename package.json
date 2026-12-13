@@ -12,7 +12,7 @@
     "test": "playwright test",
     "test:changed": "node tools/test-impact.js --run",
     "test:update-snapshots": "playwright test tests/7-ui-fmide.spec.js tests/8-snapshots.spec.js tests/18-ir.spec.js tests/19-excel-ir.spec.js --update-snapshots",
-    "test:excel": "playwright test tests/1-excel-structure.spec.js tests/2-excel-values.spec.js tests/3-excel-layout.spec.js tests/4-format-roles.spec.js",
+    "test:excel": "playwright test tests/1-excel-structure.spec.js tests/2-excel-values.spec.js tests/3-excel-layout.spec.js tests/4-format-roles.spec.js tests/103-excel-readable.spec.js",
     "test:security": "playwright test tests/5-security.spec.js",
     "test:formats": "playwright test tests/6-formats",
     "test:ui": "playwright test tests/7-ui",

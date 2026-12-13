@@ -55,7 +55,7 @@ test.describe('packs that pass', () => {
   test('an older pack (version 1) passes with a warning to save it again', () => {
     const r = checkPack(fs.readFileSync(fixture('library', 'pack-v1.json')), 'pack-sample-0001.fmide-pack.json');
     expect(r.ok).toBe(true);
-    expect(messages(r, 'warnings').join('\n')).toMatch(/saved by an older fmIDE \(library pack version 1; the current version is 5\)/);
+    expect(messages(r, 'warnings').join('\n')).toMatch(/saved by an older fmIDE \(library pack version 1; the current version is 6\)/);
   });
 
   // Any name ending in .fmide-pack.json will do (19 October 2026; before, a name other than
@@ -90,8 +90,11 @@ test.describe('the file', () => {
     expectError(checkPack('{"kind":"something-else"}', 'x.json'), /isn't an fmIDE file this version recognises/);
   });
   test('a newer pack needs a newer checker; a version must be a whole number', () => {
-    expectError(check(p => { p.version = 6; }), /saved by a newer fmIDE \(library pack version 6; this checker reads up to version 5\)/); // v5 current since recipe links
+    expectError(check(p => { p.version = 7; }), /saved by a newer fmIDE \(library pack version 7; this checker reads up to version 6\)/); // v6 current since a system template's Excel layout
     expectError(check(p => { p.version = '2'; }), /"version" isn't a whole number/);
+  });
+  test('a version 5 pack (before a system template\'s Excel layout) still passes', () => {
+    expect(check(p => { p.version = 5; }).errors).toEqual([]);
   });
   test('an empty pack, and more items than fmIDE reads', () => {
     expectError(check(p => { p.templates = []; p.functions = []; }), /holds no templates, recipes or functions/);

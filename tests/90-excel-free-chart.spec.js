@@ -264,7 +264,7 @@ test('someone else\'s board file: put right as fmGraph puts it right, names as t
   await page.click('#graphUse');
   const [download] = await Promise.all([page.waitForEvent('download'), X.menuCommand(page, 'btnExportMapping')]);
   const map = JSON.parse(fs.readFileSync(await download.path(), 'utf8'));
-  expect(map.version).toBe(11);
+  expect(map.version).toBe(12);
   const c = map.cfg.graph.charts[0];
   expect(c.kind).toBe('free');
   expect(c.pieces).toEqual([
@@ -306,7 +306,7 @@ test('the layout keeps the chart: Export Mapping and Import Mapping give the sam
   const [download] = await Promise.all([page.waitForEvent('download'), X.menuCommand(page, 'btnExportMapping')]);
   const saved = await download.path();
   const map = JSON.parse(fs.readFileSync(saved, 'utf8'));
-  expect(map.version).toBe(11);
+  expect(map.version).toBe(12);
   expect(map.cfg.graph.charts[0].pieces[3]).toEqual({ name: 'CFO', column: 4, sits: { on: 'end', of: 2 } });
   expect(map.cfg.graph.charts[0].pieces[4]).toEqual({ name: 'CFI', column: 5, sits: { on: 'end', of: 3 }, minus: true });
   expect(map.cfg.graph.charts[0].pieces[6]).toEqual({ name: 'Cash EB', column: 7, sits: { on: 'zero' }, check: 5 });

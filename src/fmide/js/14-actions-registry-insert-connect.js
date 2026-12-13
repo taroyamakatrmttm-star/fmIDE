@@ -367,7 +367,14 @@
         else fail(`"${t.name}" is a module template — use mode "here" or "newCanvas".`);
       } else {
         if(!Array.isArray(data.canvases) || !data.canvases.length) fail(`Template "${t.name}" has no canvases.`);
-        if(mode === 'replace'){ pushHistory(); applySystemDataDirect(data); return canvases.map(c => c.id); }
+        if(mode === 'replace'){
+          pushHistory(); applySystemDataDirect(data);
+          // A whole Excel layout attached to the template (templates v12) becomes the model's
+          // own, as a document's: the ids are the template's, so it fits exactly.
+          const layout = systemTemplateExcelLayout(t);
+          if(layout) excelLayout = layout;
+          return canvases.map(c => c.id);
+        }
         else if(mode === 'add'){
           const decisions = Object.assign({}, a.decisions || {});
           data.canvases.forEach(c => { const k = c.name || 'Canvas'; if(!(k in decisions)) decisions[k] = a.onCollision; });

@@ -118,15 +118,15 @@ for(const name of ['sys-newer-v5', 'sys-newer-v6', 'sys-newer-v7']){
 // those of phase E2a (workspace v8, system v7, module v5, templates v7) or E2b (workspace v9, system v8, module v6, templates v8) still open, and
 // are saved in the current versions (workspace v16 since simplify for inputs, system v9 and module v7 since phase E2b); a
 // workspace v10 (before fmGraph's boards), v11 (before boards on templates, step 15 G5a), v12 (before the Excel layout) and
-// v13 (before the showcase) and v14 (before recipe links) and v15 (before simplify for inputs) too.
-for(const [name, sys] of [['ws-v3', 'v4'], ['ws-v4', 'v5'], ['ws-v8', 'v7'], ['ws-v9', 'v8'], ['ws-v10', 'v9'], ['ws-v11', 'v9'], ['ws-v12', 'v9'], ['ws-v13', 'v9'], ['ws-v14', 'v9'], ['ws-v15', 'v9']]){
-test(`${name} imports, with its ${sys} system and its templates, and exports as v16`, async ({ page }) => {
+// v13 (before the showcase) and v14 (before recipe links) and v15 (before simplify for inputs) and v16 (before a system template's Excel layout) too.
+for(const [name, sys] of [['ws-v3', 'v4'], ['ws-v4', 'v5'], ['ws-v8', 'v7'], ['ws-v9', 'v8'], ['ws-v10', 'v9'], ['ws-v11', 'v9'], ['ws-v12', 'v9'], ['ws-v13', 'v9'], ['ws-v14', 'v9'], ['ws-v15', 'v9'], ['ws-v16', 'v9']]){
+test(`${name} imports, with its ${sys} system and its templates, and exports as v17`, async ({ page }) => {
   await F.importViaCommand(page, 'importWorkspace', file(name));
   const seen = await F.acceptAll(page);
   expect(seen[0]).toMatch(/^Import this workspace\?/);
   expect(await canvasNames(page)).toEqual(['Revenue Model']);
   const { data } = await F.downloadJson(page, () => page.evaluate(() => fm.exportWorkspace()));
-  expect(data.version).toBe(16);
+  expect(data.version).toBe(17);
   expect(data.system.version).toBe(9);
   expect(data.functions).toEqual([]);
   expect(data.system).not.toHaveProperty('functions');
@@ -157,12 +157,12 @@ test(`${sys} (from before phase ${before}) loads without a question and saves as
   expect(data.version).toBe(9);
 });
 }
-for(const [name, before] of [['templates-v7', 'E2a'], ['templates-v8', 'E2b'], ['templates-v9', 'G5a'], ['templates-v10', 'recipe links']]){
-test(`${name} (from before phase ${before}) imports without a question and exports as v11`, async ({ page }) => {
+for(const [name, before] of [['templates-v7', 'E2a'], ['templates-v8', 'E2b'], ['templates-v9', 'G5a'], ['templates-v10', 'recipe links'], ['templates-v11', 'a system template\'s Excel layout']]){
+test(`${name} (from before phase ${before}) imports without a question and exports as v12`, async ({ page }) => {
   await F.importViaDialog(page, 'openTemplates', '⇧ Import Templates', file(name));
   await F.dismissMessage(page);
   const { data } = await F.downloadJson(page, () => page.locator('.modal-box.template-box button', { hasText: '⇩ Export Templates' }).click());
-  expect(data.version).toBe(11);
+  expect(data.version).toBe(12);
   expect(data.templates.map(t => t.name)).toEqual(expect.arrayContaining(['Income Statement']));
   data.templates.forEach(t => expect(t.data.version).toBe(7));
 });
@@ -232,7 +232,7 @@ test('ws-v6-excel-settings: imports; its system, template and presets lose the E
   const seen = await F.acceptAll(page);
   expect(seen[0]).toMatch(/^Import this workspace\?/);
   const { data } = await F.downloadJson(page, () => page.evaluate(() => fm.exportWorkspace()));
-  expect(data.version).toBe(16);
+  expect(data.version).toBe(17);
   expect(data.system.version).toBe(9);
   expect(JSON.stringify(data)).not.toMatch(EXCEL_ONLY);
   expectPresetsClean(data.formatPresets);
@@ -356,7 +356,7 @@ test.describe('origin: files from before templates v6, workspace v6 and function
     expect(seen[0]).toMatch(/^Import this workspace\?/);
     expect(await canvasNames(page)).toEqual(['Revenue Model']);
     const { data } = await F.downloadJson(page, () => page.evaluate(() => fm.exportWorkspace()));
-    expect(data.version).toBe(16);
+    expect(data.version).toBe(17);
     expect(data.functions.map(d => d.family + '@' + d.version)).toEqual(['family-margin@1', 'family-margin@2', 'family-profit@1']);
     expect(data.templates.map(t => t.name)).toEqual(expect.arrayContaining(['Income Statement', 'Balance Sheet', 'Cash Flow']));
     expect(JSON.stringify(data)).not.toContain('"origin"');
@@ -367,7 +367,7 @@ test.describe('origin: files from before templates v6, workspace v6 and function
     await F.dismissMessage(page);
     const { data } = await F.downloadJson(page, () => page.locator('.modal-box.template-box button', { hasText: '⇩ Export Templates' }).click());
     expect(data.kind).toBe('fmIDE-templates');
-    expect(data.version).toBe(11);
+    expect(data.version).toBe(12);
     const was = readFixture('formats', 'templates-v5.json').templates;
     expect(data.templates.map(t => [t.name, t.family, t.version, t.versionId])).toEqual(was.map(t => [t.name, t.family, t.version, t.versionId]));
     expect(JSON.stringify(data)).not.toContain('"origin"');
@@ -388,13 +388,13 @@ test.describe('origin: files from before templates v6, workspace v6 and function
     expect(await F.dialogText(page)).toBe('Imported 3 function versions.');
   });
 
-  // Templates file v11 is current since recipe links: a newer one is v12.
-  test('a templates file from a newer fmIDE (version 12) asks first', async ({ page }, testInfo) => {
-    const newer = Object.assign(readFixture('formats', 'templates-v5.json'), { version: 12 });
-    const p = testInfo.outputPath('templates-v12.json');
+  // Templates file v12 is current since a system template's Excel layout: a newer one is v13.
+  test('a templates file from a newer fmIDE (version 13) asks first', async ({ page }, testInfo) => {
+    const newer = Object.assign(readFixture('formats', 'templates-v5.json'), { version: 13 });
+    const p = testInfo.outputPath('templates-v13.json');
     fs.writeFileSync(p, JSON.stringify(newer));
     await F.importViaDialog(page, 'openTemplates', '⇧ Import Templates', p);
-    expect(await F.dialogText(page)).toMatch(/^This templates file was saved by a newer version of fmIDE \(format version 12; this fmIDE reads up to version 11\)/);
+    expect(await F.dialogText(page)).toMatch(/^This templates file was saved by a newer version of fmIDE \(format version 13; this fmIDE reads up to version 12\)/);
   });
 });
 
@@ -427,7 +427,7 @@ test.describe('workspace v14: the document keeps its showcase', () => {
     await F.importViaCommand(page, 'importWorkspace', file('ws-v13'));
     await F.acceptAll(page);
     const data = await exported(page);
-    expect(data.version).toBe(16);
+    expect(data.version).toBe(17);
     expect(data.graphBoards).toEqual(readFixture('formats', 'ws-v13.json').graphBoards);
     expect(data.excelLayout).toEqual(readFixture('formats', 'ws-v13.json').excelLayout);
     expect(data).not.toHaveProperty('showcase');
@@ -485,11 +485,11 @@ test.describe('workspace v14: the document keeps its showcase', () => {
   });
 
   // Workspace v16 is current (simplify for inputs): a newer one is v17.
-  test('a v17 workspace asks first', async ({ page }, testInfo) => {
-    const p = testInfo.outputPath('ws-v17.json');
-    fs.writeFileSync(p, JSON.stringify(workspaceWith({ version: 17 })));
+  test('a v18 workspace asks first', async ({ page }, testInfo) => {
+    const p = testInfo.outputPath('ws-v18.json');
+    fs.writeFileSync(p, JSON.stringify(workspaceWith({ version: 18 })));
     await F.importViaCommand(page, 'importWorkspace', p);
-    expect(await F.dialogText(page)).toMatch(/^This workspace was saved by a newer version of fmIDE \(format version 17; this fmIDE reads up to version 16\)/);
+    expect(await F.dialogText(page)).toMatch(/^This workspace was saved by a newer version of fmIDE \(format version 18; this fmIDE reads up to version 17\)/);
   });
 
   test('a made showcase viewer (a web page) opened in fmIDE says so', async ({ page }, testInfo) => {

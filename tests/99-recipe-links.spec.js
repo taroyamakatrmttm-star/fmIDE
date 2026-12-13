@@ -183,16 +183,16 @@ test('recipes inside recipes draw their links; a canvas saved as a template leav
   expect(await page.evaluate(() => fm.nodes().filter(n => n.type === 'alias').length)).toBe(0);
 });
 
-test('templates file v11 and workspace v15 keep the links', async ({ page }) => {
+test('templates file v12 and workspace v17 keep the links', async ({ page }) => {
   const { data } = await F.downloadJson(page, async () => {
     await page.evaluate(() => fm.command('openTemplates'));
     await picker(page).locator('button', { hasText: '⇩ Export Templates' }).click();
   });
-  expect(data.version).toBe(11);
+  expect(data.version).toBe(12);
   expect(data.templates.find(t => t.name === 'Working Capital').data.links).toEqual(readFixture('recipe-links', 'templates.json').templates[5].data.links);
   await picker(page).locator('.modal-actions button', { hasText: /^Close$/ }).click();
   const ws = (await F.downloadJson(page, () => page.evaluate(() => fm.exportWorkspace()))).data;
-  expect(ws.version).toBe(16);
+  expect(ws.version).toBe(17);
   expect(ws.templates.find(t => t.name === 'Working Capital').data.links).toHaveLength(1);
 });
 
@@ -202,7 +202,7 @@ test('a pack v4 (from before recipe links) opens without a question; a pack save
   expect(r.templates.added).toBeGreaterThan(0);
   const saved = await page.evaluate(() => fm.saveLibraryPack({ title: 'Working capital', author: 'Ann Example', templates: ['Working Capital'], download: false }));
   const pack = typeof saved === 'string' ? JSON.parse(saved) : saved;
-  expect(pack.version).toBe(5);
+  expect(pack.version).toBe(6);
   expect(pack.templates.find(t => t.kind === 'recipe').data.links).toHaveLength(1);
   const report = checkPack(JSON.stringify(pack), 'working-capital.fmide-pack.json');
   expect(report.errors).toEqual([]);

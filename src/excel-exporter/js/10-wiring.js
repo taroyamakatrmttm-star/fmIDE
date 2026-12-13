@@ -72,6 +72,8 @@ $('cfgStartLabel').addEventListener('change', () => { mapping.cfg.startLabel = $
 $('cfgFrequency').addEventListener('change', () => { mapping.cfg.frequency = $('cfgFrequency').value; saveMapping(); });
 $('cfgFallbackFormat').addEventListener('change', () => { mapping.cfg.fallbackFormat = $('cfgFallbackFormat').value; saveMapping(); });
 $('cfgFileName').addEventListener('change', () => { mapping.cfg.fileName = $('cfgFileName').value; saveMapping(); });
+$('cfgFreezePanes').addEventListener('change', () => { mapping.cfg.freezePanes = $('cfgFreezePanes').checked; saveMapping(); });
+$('cfgNegBrackets').addEventListener('change', () => { mapping.cfg.negativesInBrackets = $('cfgNegBrackets').checked; saveMapping(); });
 
 $('btnAddTab').addEventListener('click', () => {
   const n = mapping.tabs.length + 1;

@@ -11,6 +11,24 @@
 // ExcelExporter has no command list, so texts name buttons in words. Test group 43 checks it.
 // **A change people will notice adds its entry here in the same pull request.**
 const EXCEL_WHATS_NEW = [
+  { id: 'readable-workbooks', date: '2026-12-13', title: 'Workbooks that are easier to read',
+    summary: 'Frozen headings, line names in full, shading only on the numbers, row formats that keep their role\'s colours, and brackets for negatives.',
+    what: [
+      'Each tab now keeps its title, column headings and Period # rows, and its label columns, in view while you scroll (Excel\'s Freeze Panes). ⚙ Settings → Workbook → Freeze headings and labels turns it off.',
+      'Column A is as wide as the tab\'s longest line name, from 28 up to 60 characters, so long names show in full.',
+      'Shade: values only, the new choice in your Excel style, puts a value row\'s fill, border and colour on its numbers alone; its label and UOM stay plain. Whole row is the look before. An Excel style you saved earlier keeps Whole row.',
+      'A row\'s own format (🎨 in the Tree View) now adds to its role\'s look: each part has a Role\'s box, so an input row can be bold or carry a top rule and stay shaded as an input. Formats saved earlier look as they did.',
+      '⚙ Settings → Workbook → Negatives in brackets writes negative numbers as (1,234), with the positive ones lined up.',
+      'A system template in fmIDE can now carry a whole Excel layout, which a model opened from it with Replace current model starts with.',
+    ],
+    why: 'A model is read far more often than it is built: headings in view, names in full and shading only where numbers are typed make it easier to follow.',
+    how: [
+      'Press ⬇ Generate .xlsx and scroll a tab in Excel: the headings and labels stay.',
+      'Open ⚙ Settings → Excel Style to choose Shade; ⚙ Settings → Workbook for frozen panes and brackets.',
+      'In the Tree View, press 🎨 on an input row, tick Bold: its other parts stay on Role\'s.',
+    ],
+    notes: ['Frozen panes, brackets and row formats are part of the model\'s layout and travel with it; Shade is part of your Excel style.'],
+    see: ['formats', 'periods-output', 'template-layouts'] },
   { id: 'unique-tab-names', date: '2026-11-17', title: 'Long canvas names no longer give two tabs of one name',
     summary: 'Every tab in the workbook now has a name of its own, so Excel opens it without offering to repair it.',
     what: [

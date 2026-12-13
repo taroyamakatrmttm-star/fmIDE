@@ -12,6 +12,19 @@
 // entry: ids, dates in order, commands and topics that exist.
 // **A change people will notice adds its entry here in the same pull request.**
 const WHATS_NEW = [
+  { id: 'system-template-excel-layout', date: '2026-12-13', title: 'A system template can carry its Excel layout',
+    summary: 'Attach a whole ExcelExporter layout to a system template: a model opened from it with Replace current model starts with that layout.',
+    what: [
+      'Until now only a canvas template could carry an Excel layout. A system template — a whole sample model — now can too: 📎 Attach Excel layout… on it takes a file saved by ExcelExporter\'s Layout → Export Mapping.',
+      'When you open the template with Replace current model, the model takes that layout as its own, so ExcelExporter shows every tab, row, label row and row format as the template\'s author arranged them. It goes along in documents, template files and library packs.',
+    ],
+    why: 'A sample model is only as useful in Excel as its workbook is readable; its author\'s layout should come with it.',
+    how: [
+      'In ExcelExporter, arrange the model and choose Layout → Export Mapping.',
+      'In fmIDE, open {cmd:openTemplates}, pick the system template and press 📎 Attach Excel layout…, then choose that file.',
+    ],
+    notes: ['Added alongside another model, the template\'s rectangles get new ids, so its layout is not carried.'],
+    see: ['templates'] },
   { id: 'no-negative-zero', date: '2026-11-18', title: 'No more -0.0',
     summary: 'A value that rounds to zero in its number format shows as 0.0, as Excel shows it, not -0.0.',
     what: [
