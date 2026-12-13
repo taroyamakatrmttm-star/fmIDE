@@ -76,6 +76,7 @@ const TOOL_INPUTS = {
   'tools/build-library.js': ['src/library/style.css', 'docs/LICENSE-CC-BY-4.0.txt'],
   'tools/build-gallery.js': ['src/library/style.css', 'src/gallery/gallery.css', 'src/gallery/gallery.js'],
   'tools/video-scripts.js': ['src/help/fmide-tutorials.js'],
+  'tools/video-links.js': ['src/help/videos.js', 'src/excel-exporter/help/excel-videos.js'],
   'tools/record-tutorials.js': [APP_PAGES.fmIDE, APP_PAGES.ExcelExporter, APP_PAGES.fmGraph],
   'tools/record-ad.js': [APP_PAGES.fmIDE, APP_PAGES.ExcelExporter, APP_PAGES.fmGraph],
   'tools/film.js': [APP_PAGES.fmIDE, APP_PAGES.ExcelExporter, APP_PAGES.fmGraph, APP_PAGES.fmViewer],

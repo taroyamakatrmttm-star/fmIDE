@@ -2,6 +2,12 @@
 
 Notable changes before this repository existed (recorded from the development history). From here on, Git keeps the detail.
 
+## Help links the video course (step 10, H4c)
+- Help topics link the episodes of the fmIDE video course on YouTube that teach them: "Watch the video" under a topic's summary, a link per episode ("▶ A07 Your first model (opens YouTube)"), opened in a new tab. In fmIDE, ExcelExporter (its own links, in its own file) and fmGraph, and on the site's help pages; a tutorial links its video in its row in Help and on its first card. The showcase viewer has none.
+- Only 11-character YouTube ids are kept (`src/help/videos.js`, `src/excel-exporter/help/excel-videos.js`); `node tools/video-links.js LOG` fills them in from the upload log, public episodes only. The apps never load anything from YouTube.
+- Step 10 is done.
+- Tests: group 103 (new: in place of the planned fingerprint, every link is checked to be one the manual backs). Branch `claude/h4c-video-links-95da23`.
+
 ## The video course: sections B to H
 - The rest of the course, 97 episodes in the same style: **B** every operator (an overview, then one per operator, each ending on the real Excel formula), **C** building bigger (canvases, aliases, blocks, plugs, building faster, zoom, the canvas look, units, a tablet and a phone), **D** reusing your work (templates, recipes, functions, library packs), **E** macros and scripting, **F** ExcelExporter and importing an Excel model, **G** fmGraph, **H** fmShowcase. 108 episodes, about 1 h 49 min; every lesson of the manual has one. From section B the canvas is filmed at 125 %.
 - Tests: group 102 (now: every lesson and every operator has an episode; each operator episode's numbers); group 74 (the course's episode files in the map).

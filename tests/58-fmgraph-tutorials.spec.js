@@ -7,6 +7,9 @@
 //   for from fmIDE — or the first screen when there was none; another model opened ends it.
 const { test, expect, openApp } = require('./helpers/apps');
 const F = require('./helpers/fmide');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
 
 const g = (page, fn, arg) => page.evaluate(fn, arg);
 const card = (page) => page.locator('#tutorialCard');
@@ -243,4 +246,36 @@ test('with the model from fmIDE: nothing reaches the document while practising; 
   await expect.poll(() => graph.evaluate(() => fmGraph.rectangles().map(r => r.name))).toEqual(names);
   await expect(graph.locator('#btnAttachTemplate')).toBeAttached();
   expect(await page.title()).toBe(title);
+});
+
+// The video links (step 10 H4c; the rest in group 103): fmGraph's Help links the course's
+// section G — each tutorial's video in its row and on its first card, a topic's under its
+// summary, "▶ G01 Bars and sliders (opens YouTube)" opened in a new tab; only public episodes.
+test('the video links: tutorial rows, the first card and a topic, in a new tab, nothing asked of the network', async ({ page }) => {
+  const V = vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', 'help', 'videos.js'), 'utf8') + ';({ COURSE_VIDEOS, VIDEO_LINKS })', vm.createContext({}));
+  const shown = (codes) => codes.filter(c => /^[A-Za-z0-9_-]{11}$/.test((V.COURSE_VIDEOS[c] || {}).id || ''));
+  const check = async (box, codes) => {
+    const want = shown(codes);
+    const links = box.locator('a.help-video');
+    await expect(links).toHaveCount(want.length);
+    for(let i = 0; i < want.length; i++){
+      const v = V.COURSE_VIDEOS[want[i]];
+      expect(await links.nth(i).evaluate(a => [a.dataset.video, a.textContent, a.getAttribute('href'), a.target, a.rel]))
+        .toEqual([want[i], '▶ ' + want[i] + ' ' + v.title + ' (opens YouTube)', 'https://www.youtube.com/watch?v=' + v.id, '_blank', 'noopener noreferrer']);
+    }
+    return want.length;
+  };
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await openFmGraph(page);
+  const asked = [];
+  page.on('request', r => { if(!/^(file|data|blob|about):/.test(r.url())) asked.push(r.url()); });
+  await page.click('#btnHelp');
+  for(const id of Object.keys(V.VIDEO_LINKS.fmgraphTutorials)) await check(page.locator(`.help-tutorial[data-tutorial="${id}"]`), V.VIDEO_LINKS.fmgraphTutorials[id]);
+  await page.locator('#helpPanel .help-topic-link[data-topic="what-is-fmgraph"]').click();
+  expect(await check(page.locator('#helpPanel .help-topic[data-topic="what-is-fmgraph"]'), V.VIDEO_LINKS.fmgraph['what-is-fmgraph'])).toBeGreaterThan(0);
+  // the first card of Sliders and bars shows its video; the next card none
+  await page.locator('#helpPanel .help-back').click();
+  await startFromHelp(page, 'sliders-and-bars');
+  expect(await check(card(page), V.VIDEO_LINKS.fmgraphTutorials['sliders-and-bars'])).toBe(1);
+  expect(asked).toEqual([]);
 });

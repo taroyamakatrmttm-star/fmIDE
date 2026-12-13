@@ -11,6 +11,15 @@
 // ExcelExporter has no command list, so texts name buttons in words. Test group 43 checks it.
 // **A change people will notice adds its entry here in the same pull request.**
 const EXCEL_WHATS_NEW = [
+  { id: 'video-links', date: '2026-12-13', title: 'Watch the video: the course, linked from Help',
+    summary: 'Help topics now link the short videos of the course\'s ExcelExporter section on YouTube that teach them.',
+    what: [
+      'A Help topic shows "Watch the video" under its summary, with a link for each episode that teaches it, such as ▶ F01 Your first workbook. Importing an Excel model links all six import episodes.',
+      'The same links are on ExcelExporter\'s help pages on the website.',
+    ],
+    why: 'Some people learn faster by watching someone do it first, then trying it themselves.',
+    how: ['Open ❓ Help, choose a topic, and click a ▶ link under its summary. The video opens on YouTube in a new tab; ExcelExporter itself never connects to YouTube.'],
+    see: ['what-is-excelexporter', 'import-excel'] },
   { id: 'unique-tab-names', date: '2026-11-17', title: 'Long canvas names no longer give two tabs of one name',
     summary: 'Every tab in the workbook now has a name of its own, so Excel opens it without offering to repair it.',
     what: [

@@ -8,6 +8,15 @@
 // person would notice. **A change people will notice adds its entry here in the same pull
 // request.**
 const FMGRAPH_WHATS_NEW = [
+  { id: 'video-links', date: '2026-12-13', title: 'Watch the video: the course, linked from Help',
+    summary: 'Help topics and tutorials now link the short videos of the course\'s fmGraph section on YouTube that teach them.',
+    what: [
+      'A Help topic shows "Watch the video" under its summary, with a link for each episode that teaches it, such as ▶ G01 Bars and sliders. Each tutorial links its video beside it in Help, and on its first card.',
+    ],
+    why: 'Some people learn faster by watching someone do it first, then trying it themselves.',
+    how: ['Open ❓ Help, choose a topic, and click a ▶ link under its summary. The video opens on YouTube in a new tab; fmGraph itself never connects to YouTube.'],
+    notes: ['An episode shows its link once it is published; the last ones are added as they go online.'],
+    see: ['what-is-fmgraph', 'bars'] },
   { id: 'play-motion-anyway', date: '2026-11-02', title: 'Play can move even when your device asks for reduced motion',
     summary: 'If your device asks for reduced motion, ▶ Animate on Play\'s strip makes Play swing anyway, and this browser remembers it.',
     what: [

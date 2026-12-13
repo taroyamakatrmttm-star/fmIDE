@@ -224,6 +224,7 @@
     bar.appendChild(fill);
     card.appendChild(bar);
     card.appendChild(help.richText('p', 'tutorial-text', step.text));
+    if(i === 0) appendVideoLinks(card, tutorialVideos(t.id), false); // H4c: its video, on the first card
     if(step.done) card.appendChild(el('p', 'tutorial-waiting', 'Moves on by itself when that is done.'));
     // The last step: keep in your library what this tutorial saved there (off by default).
     const added = practiceLibraryAdded();
@@ -289,6 +290,8 @@
   function hidePointer(){ const ring = document.getElementById('tutorialPointer'); if(ring) ring.remove(); }
 
   // ---------- where tutorials are found: the top of the Help panel ----------
+  // The video course's episodes for a tutorial (src/help/videos.js, step 10 H4c).
+  function tutorialVideos(id){ return videoList(COURSE_VIDEOS, VIDEO_LINKS.fmideTutorials[id]); }
   function renderTutorialList(body, make){
     body.appendChild(make('h3', 'help-group', 'Tutorials'));
     TUTORIALS.forEach(t => {
@@ -297,6 +300,7 @@
       const text = make('div', 'help-command-text');
       text.appendChild(make('div', 'help-command-name', '🎓 ' + t.title + ' · ' + t.minutes + ' min'));
       text.appendChild(make('div', 'help-command-sentence', t.summary));
+      appendVideoLinks(text, tutorialVideos(t.id), false); // H4c
       row.appendChild(text);
       const go = make('button', 'help-run help-tutorial-start', '▶');
       go.type = 'button';

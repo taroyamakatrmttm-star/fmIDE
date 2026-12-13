@@ -12,6 +12,17 @@
 // entry: ids, dates in order, commands and topics that exist.
 // **A change people will notice adds its entry here in the same pull request.**
 const WHATS_NEW = [
+  { id: 'video-links', date: '2026-12-13', title: 'Watch the video: the course, linked from Help',
+    summary: 'Help topics and tutorials now link the short videos of the fmIDE video course on YouTube that teach them.',
+    what: [
+      'A Help topic shows "Watch the video" under its summary, with a link for each episode of the course that teaches it, such as ▶ A07 Your first model. The Operators topic links an episode for every operator.',
+      'Each tutorial links its video beside it in Help, and on its first card.',
+      'The same links are on the help pages of the website.',
+    ],
+    why: 'Some people learn faster by watching someone build it first, then trying it themselves.',
+    how: ['Open Help with {cmd:openHelp}, choose a topic, and click a ▶ link under its summary. The video opens on YouTube in a new tab; fmIDE itself never connects to YouTube.'],
+    notes: ['An episode shows its link once it is published; the last ones are added as they go online.'],
+    see: ['first-model', 'operators'] },
   { id: 'no-negative-zero', date: '2026-11-18', title: 'No more -0.0',
     summary: 'A value that rounds to zero in its number format shows as 0.0, as Excel shows it, not -0.0.',
     what: [

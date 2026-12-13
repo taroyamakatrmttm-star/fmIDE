@@ -11,10 +11,14 @@
 
 // build:include excel-exporter/help/excel-whats-new.js
 
+// build:include excel-exporter/help/excel-videos.js
+
 const excelHelp = createHelpPanel({
   groups: EXCEL_HELP_GROUPS, topics: EXCEL_HELP_TOPICS,
   intro: 'Plain-English guides to ExcelExporter. Pick a topic, or search above. The "?" beside a heading opens its topic.',
   manual: '05-excelexporter',
+  // H4c: the video course's episodes for a topic (excel-videos.js), links opened on a click.
+  videos: (id) => videoList(EXCEL_COURSE_VIDEOS, EXCEL_VIDEO_LINKS[id]),
   placeholder: 'Search help — e.g. "scenarios" or "tree view"',
   // H5a: the panel's width, kept in this browser (HELP_SIZE_KEY) for every model.
   size: { get: () => ({}), set: (v) => { layoutStore.put(HELP_SIZE_KEY, JSON.stringify(cleanHelpSize(v))).catch(() => {}); } },

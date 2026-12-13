@@ -95,12 +95,15 @@ function readRibbon(OPERATORS){
 
 // Everything the pages are made from. Tests pass their own (hostile text, missing commands…).
 function loadHelpSources(){
-  const F = runData([['help', 'fmide-help.js'], ['help', 'fmide-tutorials.js'], ['help', 'fmide-whats-new.js']],
-    ['HELP_GROUPS', 'HELP_TOPICS', 'TUTORIALS', 'OPERATORS', 'WHATS_NEW']);
-  const E = runData([['excel-exporter', 'help', 'excel-help.js'], ['excel-exporter', 'help', 'excel-whats-new.js']], ['EXCEL_HELP_GROUPS', 'EXCEL_HELP_TOPICS', 'EXCEL_WHATS_NEW']);
+  const F = runData([['help', 'fmide-help.js'], ['help', 'fmide-tutorials.js'], ['help', 'fmide-whats-new.js'], ['help', 'videos.js']],
+    ['HELP_GROUPS', 'HELP_TOPICS', 'TUTORIALS', 'OPERATORS', 'WHATS_NEW', 'COURSE_VIDEOS', 'VIDEO_LINKS']);
+  const E = runData([['excel-exporter', 'help', 'excel-help.js'], ['excel-exporter', 'help', 'excel-whats-new.js'], ['excel-exporter', 'help', 'excel-videos.js']],
+    ['EXCEL_HELP_GROUPS', 'EXCEL_HELP_TOPICS', 'EXCEL_WHATS_NEW', 'EXCEL_COURSE_VIDEOS', 'EXCEL_VIDEO_LINKS']);
   return {
-    fmide: { groups: F.HELP_GROUPS, topics: F.HELP_TOPICS, tutorials: F.TUTORIALS, news: F.WHATS_NEW },
-    excel: { groups: E.EXCEL_HELP_GROUPS, topics: E.EXCEL_HELP_TOPICS, news: E.EXCEL_WHATS_NEW },
+    fmide: { groups: F.HELP_GROUPS, topics: F.HELP_TOPICS, tutorials: F.TUTORIALS, news: F.WHATS_NEW,
+      videos: { table: F.COURSE_VIDEOS, topics: F.VIDEO_LINKS.fmide, tutorials: F.VIDEO_LINKS.fmideTutorials } },
+    excel: { groups: E.EXCEL_HELP_GROUPS, topics: E.EXCEL_HELP_TOPICS, news: E.EXCEL_WHATS_NEW,
+      videos: { table: E.EXCEL_COURSE_VIDEOS, topics: E.EXCEL_VIDEO_LINKS } },
     commands: readCommands(F.OPERATORS),
     ribbon: readRibbon(F.OPERATORS),
   };
@@ -253,12 +256,40 @@ function indexPage(set, ctx, intro, withTutorials){
   return out.join('\n');
 }
 
+// ---------- the video links (H4c) ----------
+// The help keeps only each video's 11-character YouTube id (src/help/videos.js, ExcelExporter's
+// excel-videos.js); the address is made as the apps make it (videoAddress in
+// src/shared/help-panel.js). A link the reader clicks, opened in a new tab: nothing is loaded.
+const VIDEO_ADDRESS = 'https://www.youtube.com/watch?v=';
+function videoAddress(id){ return typeof id === 'string' && /^[A-Za-z0-9_-]{11}$/.test(id) ? VIDEO_ADDRESS + id : ''; }
+// kind 'topics' or 'tutorials' → the public videos linked, [{ code, title, href }].
+function videosFor(set, kind, id){
+  const v = set.videos;
+  if(!v || !v.table || !v[kind] || !Object.prototype.hasOwnProperty.call(v[kind], id)) return [];
+  const out = [];
+  (Array.isArray(v[kind][id]) ? v[kind][id] : []).forEach(code => {
+    if(typeof code !== 'string' || !/^[A-H]\d\d$/.test(code) || out.some(x => x.code === code)) return;
+    const e = Object.prototype.hasOwnProperty.call(v.table, code) ? v.table[code] : null;
+    const href = e ? videoAddress(e.id) : '';
+    if(href) out.push({ code, title: String(e.title || ''), href });
+  });
+  return out;
+}
+function videoLinks(list, heading){
+  if(!list.length) return '';
+  return '<section class="videos">' + (heading ? '<' + heading + '>' + (list.length > 1 ? 'Watch the videos' : 'Watch the video') + '</' + heading + '>' : '') +
+    '<ul>' + list.map(v => '<li><a class="video" data-video="' + h(v.code) + '" href="' + h(v.href) + '" target="_blank" rel="noopener noreferrer">' +
+    h('▶ ' + v.code + ' ' + v.title + ' (opens YouTube)') + '</a></li>').join('') + '</ul></section>';
+}
+
 function topicPage(t, ctx){
   const out = [];
   const group = ctx.set.groups.find(g => g.id === t.group);
   out.push('<p class="back"><a href="./">← All topics</a>' + (group ? ' · <a href="./#' + group.id + '">' + h(group.title) + '</a>' : '') + '</p>');
   out.push('<h1>' + h(t.title) + '</h1>');
   if(t.summary) out.push('<p class="lead">' + h(t.summary) + '</p>');
+  const videos = videoLinks(videosFor(ctx.set, 'topics', t.id), 'h2');
+  if(videos) out.push(videos);
   out.push('<article class="topic" data-topic="' + t.id + '">' + topicBody(t, ctx, id => id, 'h2') + '</article>');
   const tutorials = (ctx.set.tutorials || []).filter(tu => tu.topic === t.id);
   if(tutorials.length) out.push('<section class="try"><h2>Try it</h2><p>' + h(HOW_TUTORIALS) + '</p>' + tutorialList(tutorials, id => 'tutorials/' + id) + '</section>');
@@ -304,6 +335,8 @@ function tutorialPage(tu, ctx){
   out.push('<p class="how">' + h(HOW_TUTORIALS) + '</p>');
   const start = startText(tu.start);
   if(start) out.push('<p class="start">It starts from a small ready-made model: ' + h(start) + '.</p>');
+  const videos = videoLinks(videosFor(ctx.set, 'tutorials', tu.id), 'h2');
+  if(videos) out.push(videos);
   out.push('<h2>The steps</h2>');
   out.push('<ol class="steps tutorial-steps">' + (tu.steps || []).map(s => '<li data-step="' + h(s.id) + '">' + richText(s.text, ctx) + '</li>').join('') + '</ol>');
   const t = tu.topic && ctx.set.topics.find(x => x.id === tu.topic);
@@ -404,4 +437,4 @@ const HELP_HEADERS = [
   { paths: ['/help', '/help/*'], headers: ['Content-Security-Policy: ' + HELP_POLICY] }
 ];
 
-module.exports = { buildHelp, loadHelpSources, HelpError, HELP_POLICY, HELP_HEADERS, commandPlaces };
+module.exports = { buildHelp, loadHelpSources, HelpError, HELP_POLICY, HELP_HEADERS, commandPlaces, videoAddress, VIDEO_ADDRESS };

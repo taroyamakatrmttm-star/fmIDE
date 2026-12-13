@@ -1381,6 +1381,16 @@ The episodes (`tools/course.js`, `tools/course/*.js`) in Node; one real film (`t
 - **The cards**: plain pages (doctype, no script, link, `@import`, `url(`, `http` or handler) with their words escaped.
 - **The film** (ffmpeg): A03 filmed — 1920 × 1080, its length, a sound track; `parts.json` (kind `fmIDE-course-parts`) listing every part, each clip there; each scene's captions said in order; the `.srt`, the script and `course.md`; joined alone, the same length and its chapter at 0:00.
 
+### 103. The video links in Help (`tests/103-video-links.spec.js`; `npm run test:video-links`; step 10 H4c, `docs/step10-help.md`)
+The fmIDE video course linked from Help: `src/help/videos.js` (`COURSE_VIDEOS`, `VIDEO_LINKS`), ExcelExporter's `src/excel-exporter/help/excel-videos.js`, written by `tools/video-links.js`.
+- **The tables** (Node): every episode of the course in order with its title (`tools/video-links.js --check` passes), section F the same in ExcelExporter's file; each id 11 characters or '' (not public yet), no address and no YouTube name in the data, no video twice.
+- **The links** (Node): every topic and tutorial named exists in its app's help (fmIDE, fmGraph, ExcelExporter), every episode named is in its file's table, none twice in a list, every episode linked somewhere.
+- **Backed by the manual** (Node, in place of the brief's fingerprint): each link's episode has a lesson (`lessons` in `tools/course/`) whose *In the app* line names that topic or tutorial under its app; the two others chosen by hand (`OTHERS`) are still links and still not backed.
+- **The address**: `https://www.youtube.com/watch?v=` + an 11-character id, else none (the site's `videoAddress`; the shared one in `src/shared/help-panel.js` the same).
+- **fmIDE**: *Your first model* shows Watch the videos right under its summary, A07 and A08 as "▶ A07 Your first model (opens YouTube)", the address, `_blank`, `noopener noreferrer`; the Operators topic one per operator episode, in order; the tutorial's row and first card show its video, the second card none; nothing asked of the network.
+- **ExcelExporter** (*Importing an Excel model*) and **fmGraph** (every tutorial row, *What fmGraph is*): their public episodes, the same form; nothing asked of the network. The showcase viewer carries no course data and gives its panel no videos.
+- **The site**: a topic, a tutorial and an ExcelExporter page list their public videos as links; a hostile title is escaped, an id that is not one gives no link, no table gives no section.
+
 ## Deliverable
 - The suite, `package.json`, the GitHub Actions workflow, and a short `tests/README.md` on how to run it and how to update snapshots.
 - Everything passes against the current apps. If a check fails against the current apps, report it rather than weakening the test.

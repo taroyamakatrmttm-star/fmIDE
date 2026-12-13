@@ -17,6 +17,10 @@
 .help-intro, .help-empty{ color:#475569; margin:4px 0 8px; }
 .help-manual{ display:block; margin:0 0 10px; color:#1d4ed8; text-decoration:none; font-weight:600; }
 .help-manual:hover, .help-manual:focus-visible{ text-decoration:underline; }
+.help-videos{ margin:4px 0 10px; }
+.help-videos-title{ margin-top:8px; }
+.help-video{ display:block; padding:2px 0; color:#1d4ed8; text-decoration:none; font-size:12.5px; }
+.help-video:hover, .help-video:focus-visible{ text-decoration:underline; }
 .help-group{ font-size:10.5px; font-weight:700; color:#64748b; text-transform:uppercase; letter-spacing:.5px; margin:14px 0 4px; }
 .help-topic-link{
   display:block; width:100%; text-align:left; border:1px solid transparent; background:none; border-radius:8px;
