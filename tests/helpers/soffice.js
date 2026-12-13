@@ -147,13 +147,18 @@ function recalcDataTables(files){
 }
 
 // The calculated value of an exceljs cell (formula result or plain value).
+// exceljs (4.4) leaves a formula's saved result out of cell.value when it is 0, false or ''
+// (its copy keeps only truthy fields), though the file holds it (<v>0</v>) and cell.result
+// still has it: so a formula's result is read from cell.result, never taken as missing.
 function valueOf(cell){
   const v = cell.value;
   if(v && typeof v === 'object'){
-    if('result' in v) return v.result && typeof v.result === 'object' && 'error' in v.result ? v.result.error : v.result;
+    if('formula' in v || 'sharedFormula' in v || 'result' in v){
+      const r = 'result' in v ? v.result : cell.result;
+      return r && typeof r === 'object' && 'error' in r ? r.error : r;
+    }
     if('error' in v) return v.error;
     if('richText' in v) return v.richText.map(t => t.text).join('');
-    if('formula' in v || 'sharedFormula' in v) return undefined;
   }
   return v;
 }
