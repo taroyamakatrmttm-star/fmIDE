@@ -100,6 +100,15 @@ const NOT_TESTED = {
 // when a test file is found to load nothing, so one would be added here.
 const EXTRA_LOADS = {};
 
+// Test files that name an app only for its help data, never opening it, by hand, each with why
+// (the owner's choice, 14 December 2026). Their mentions of that app don't count as opening it,
+// unless the file's code can open it after all (OPENS_FMGRAPH): then the entry is ignored.
+const HELP_DATA_ONLY = {
+  'tests/103-video-links.spec.js': { app: 'fmGraph', why: 'reads the help and video links of fmGraph as data; the links in fmGraph itself are checked in group 58' },
+};
+// Where a test can open fmGraph: its page, opener or global.
+const OPENS_FMGRAPH = /openApp\([^)]*'fmGraph'|fmGraph\.html|openFmGraph|window\.fmGraph|APP_PAGES\.fmGraph/;
+
 // ---------- reading what the tests load ----------
 
 // Where a test (or a helper it requires) can open fmIDE.
@@ -172,7 +181,8 @@ function loadsOf(spec){
     if(f !== 'tests/helpers/apps.js'){
       if(OPENS_FMIDE.test(code)) loads.add(APP_PAGES.fmIDE);
       if(/ExcelExporter|openExporter|openExcel|\bexporter\b/i.test(code)) loads.add(APP_PAGES.ExcelExporter);
-      if(/fmgraph/i.test(code)) loads.add(APP_PAGES.fmGraph);
+      const dataOnly = HELP_DATA_ONLY[spec] && HELP_DATA_ONLY[spec].app === 'fmGraph' && !OPENS_FMGRAPH.test(code);
+      if(/fmgraph/i.test(code) && !dataOnly) loads.add(APP_PAGES.fmGraph);
       if(/fmviewer|fmshowcase/i.test(code)) loads.add(APP_PAGES.fmViewer);
     }
     if(/helpers\/site|require\('\.\/site'\)/.test(text)) loads.add(SITE);
@@ -420,5 +430,5 @@ function main(argv){
   if(!argv.includes('--why')) result.tests.forEach(t => console.log(t));
 }
 
-module.exports = { impactOf, reachOf, packageScriptsReach, SCRIPTS_THAT_RUN_EVERYTHING, loadsOf, toolLoads, touches, testFiles, map, FULL_SUITE, SITE_FILES, TOOL_INPUTS, NOT_TESTED, EXTRA_LOADS, SITE, SMOKE, APP_PAGES };
+module.exports = { impactOf, reachOf, packageScriptsReach, SCRIPTS_THAT_RUN_EVERYTHING, loadsOf, toolLoads, touches, testFiles, map, FULL_SUITE, SITE_FILES, TOOL_INPUTS, NOT_TESTED, EXTRA_LOADS, HELP_DATA_ONLY, OPENS_FMGRAPH, SITE, SMOKE, APP_PAGES };
 if(require.main === module) main(process.argv.slice(2));

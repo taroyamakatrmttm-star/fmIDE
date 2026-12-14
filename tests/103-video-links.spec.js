@@ -182,9 +182,12 @@ test.describe('the links in the apps', () => {
   });
   // fmGraph's links are checked in its own group, 58 (it opens fmGraph already).
   test('the showcase viewer has no video links (its Help is for visitors)', () => {
-    // it shares the panel's code (videoAddress among it) but is given no videos
-    const viewer = read('apps', 'fmViewer.html');
-    expect(viewer).not.toContain('COURSE_VIDEOS');
+    // it shares the panel's code (videoAddress among it) but takes in no video data and gives
+    // its panel no videos (read from its source, so this group never loads the built viewer)
+    const dir = path.join(ROOT, 'src', 'viewer');
+    const texts = [read('src', 'viewer', 'index.html')].concat(fs.readdirSync(path.join(dir, 'js')).map(f => read('src', 'viewer', 'js', f)));
+    expect(texts.length).toBeGreaterThan(5);
+    for(const t of texts) expect(t).not.toMatch(/videos\.js|COURSE_VIDEOS|VIDEO_LINKS/);
     expect(read('src', 'viewer', 'js', '09-help.js')).not.toMatch(/videos\s*:/);
   });
 });
