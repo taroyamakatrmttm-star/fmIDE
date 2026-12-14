@@ -2,6 +2,10 @@
 
 Notable changes before this repository existed (recorded from the development history). From here on, Git keeps the detail.
 
+## The library checker: one version approved twice
+- A version shared again is compared with the copy its origin names, not only with the first approved copy: the library's CFWF v15 and Corkscrew v1, approved twice with different attachments, can be shared again from either pack. Two such approved copies are a warning in library mode, naming both packs.
+- Tests: group 24 (new case). Branch `claude/checker-dup-version-3cde32`.
+
 ## Readable workbooks, and a system template's Excel layout
 - ExcelExporter freezes the title, the period headings and the label columns on every model tab and the Inputs tab (Settings → Workbook → **Freeze headings and labels**, on by default), and makes column A as wide as the tab's longest line name, from 28 to 60 characters.
 - The period headings (row 2, and a label row's repeated headings) are right-aligned, as the period numbers and the values under them, on model tabs and the Inputs tab.
