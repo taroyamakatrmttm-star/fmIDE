@@ -190,3 +190,24 @@ test('an older row format (no layer) still replaces the role\'s look, and hostil
   expect(back.rows.find(r => r.label === 'Inventory').style).toEqual({ layer: true, fill: null, border: { color: '#94a3b8', style: 'solid', sides: ['top'] } });
   expect(await page.evaluate(() => window.__hacked)).toBeUndefined();
 });
+
+test('the period headings are right-aligned over their numbers, on model tabs and the Inputs tab', async ({ page }) => {
+  await open(page);
+  await X.setInputsTab(page, true);
+  const { wb, bytes } = await X.generate(page);
+  const book = await X.readBack(bytes);
+  const tabs = wb.SheetNames.filter(n => X.text(wb.Sheets[n], 'A3') === 'Period #');
+  expect(tabs).toContain('Inputs');
+  expect(tabs.length).toBeGreaterThan(1);
+  for(const name of tabs){
+    const ws = wb.Sheets[name], out = book.getWorksheet(name), p1 = X.periodOneCol(ws);
+    let n = 0;
+    for(let c = p1; ws[X.numToCol(c) + 3]; c++, n++){
+      const head = out.getCell(X.numToCol(c) + 2), num = out.getCell(X.numToCol(c) + 3);
+      expect(typeof head.value, name + ' ' + head.address).toBe('string');
+      expect((head.alignment || {}).horizontal, name + ' ' + head.address).toBe('right');
+      expect((num.alignment || {}).horizontal, name + ' ' + num.address).toBe('right');
+    }
+    expect(n, name).toBeGreaterThan(0);
+  }
+});

@@ -4,6 +4,7 @@ Notable changes before this repository existed (recorded from the development hi
 
 ## Readable workbooks, and a system template's Excel layout
 - ExcelExporter freezes the title, the period headings and the label columns on every model tab and the Inputs tab (Settings → Workbook → **Freeze headings and labels**, on by default), and makes column A as wide as the tab's longest line name, from 28 to 60 characters.
+- The period headings (row 2, and a label row's repeated headings) are right-aligned, as the period numbers and the values under them, on model tabs and the Inputs tab.
 - **Negatives in brackets** (Settings → Workbook, off by default) writes fmIDE's number formats and the fallback as `#,##0_);(#,##0)`.
 - The Excel style's new **Shade** choice: **Values only** (the new default) puts a value row's fill, border and colour on its numbers, leaving the line name and UOM plain; **Whole row** keeps the old look, and an Excel style saved before is upgraded to it (Excel style file version 2).
 - A rectangle row's own format (🎨 in the Tree view) now adds to its role's look: each part has a **Role's** box, and only the parts you change are the row's own (mapping file version 12, `style.layer`). Formats saved before still replace the role's look.
