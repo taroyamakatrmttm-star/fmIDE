@@ -20,6 +20,7 @@ const EXCEL_WHATS_NEW = [
       'A row\'s own format (🎨 in the Tree View) now adds to its role\'s look: each part has a Role\'s box, so an input row can be bold or carry a top rule and stay shaded as an input. Formats saved earlier look as they did.',
       '⚙ Settings → Workbook → Negatives in brackets writes negative numbers as (1,234), with the positive ones lined up.',
       'A system template in fmIDE can now carry a whole Excel layout, which a model opened from it with Replace current model starts with.',
+      'The period headings above the numbers (the years, and any period headings a label row repeats) are right-aligned, so each sits over its column of numbers.',
     ],
     why: 'A model is read far more often than it is built: headings in view, names in full and shading only where numbers are typed make it easier to follow.',
     how: [

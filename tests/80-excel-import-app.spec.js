@@ -230,12 +230,12 @@ test('Save for fmIDE writes the imported model as an fmIDE document carrying its
   await page.locator('#importOk').click();
   const fromReport = await FM.downloadJson(page, () => page.locator('#importSave').click());
   expect(fromReport.name).toBe('02-corkscrew.fmide');
-  expect([fromReport.data.kind, fromReport.data.version]).toEqual(['fmIDE-workspace', 16]);
+  expect([fromReport.data.kind, fromReport.data.version]).toEqual(['fmIDE-workspace', 17]); // 17 since readable workbooks (13 December 2026)
   expect([fromReport.data.system.kind, fromReport.data.system.version, fromReport.data.system.periods.length]).toEqual(['system', 9, 5]);
   expect(fromReport.data.system.canvases.map(c => c.name)).toEqual(['Assets']);
   // Its Excel layout as it is now: a mapping file, sections off, the sheet's title as a label row.
   const layout = fromReport.data.excelLayout;
-  expect([layout.kind, layout.version, layout.cfg.sectionsEnabled]).toEqual(['fmIDE-excel-mapping', 11, false]); // 11 since fmGraph's Free chart on the Dashboard (27 October 2026; 10: a row's own Excel number format code)
+  expect([layout.kind, layout.version, layout.cfg.sectionsEnabled]).toEqual(['fmIDE-excel-mapping', 12, false]); // 12 since readable workbooks (13 December 2026); 11 since fmGraph's Free chart on the Dashboard (27 October 2026; 10: a row's own Excel number format code)
   expect(layout.customRows.filter(r => r.label).map(r => r.label)).toEqual(['Fixed assets']);
   await page.locator('#importReportClose').click();
   await expect(page.locator('#loadStatus .status.ok')).toHaveText('Saved 02-corkscrew.fmide — open it in fmIDE with File → Open…; its Excel layout goes with it.');

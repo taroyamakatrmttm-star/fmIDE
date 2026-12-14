@@ -1386,6 +1386,7 @@ The episodes (`tools/course.js`, `tools/course/*.js`) in Node; one real film (`t
 ExcelExporter's workbook made easier to read, checked in the written `.xlsx` (exceljs and the sheet XML):
 - **Frozen panes**: on by default — every model tab's sheet view has a frozen pane below row 3 and right of the label columns; `#cfgFreezePanes` unticked → none; the setting is saved in the layout (`cfg.freezePanes`).
 - **Negatives in brackets**: off by default (fmIDE's formats as they are); `#cfgNegBrackets` ticked → fmIDE's formats and the fallback end in `_);(…)`; a row's own Excel code is written unchanged.
+- **The period headings**: on every model tab and the Inputs tab, each period heading in row 2 is text and right-aligned, as the period number under it.
 - **The label column**: column A's width is at least 28 and at most 60 characters, wider for a long line name.
 - **Shade**: `#cfgExcelShade` is Values only by default — an input row's period cells have the Inputs fill, its label and UOM cells none; Whole row shades the label too; the choice is exported in the Excel style (`shade`).
 - **A row's own format laid over its role** (the Tree view's 🎨 with the Role's boxes): an input row given bold and a top border keeps the Inputs fill and its other border sides; the layout stores `style.layer: true` with only those parts.

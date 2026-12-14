@@ -217,8 +217,9 @@ function buildWorkbook(){
     labels.forEach((lab, i) => {
       setCell(colLetter(periodCol(i)) + '3', { t: 'n', v: i + 1, s: roleCellStyle('Notes', { alignment: { horizontal: 'right' } }) });
     });
+    // The period headings are right-aligned, as the period numbers and the values below them.
     labels.forEach((lab, i) => {
-      setCell(colLetter(periodCol(i)) + '2', { t: 's', v: lab, s: HDR() });
+      setCell(colLetter(periodCol(i)) + '2', { t: 's', v: lab, s: HDR({ alignment: { horizontal: 'right' } }) });
     });
     merges.push({ s: { r: 0, c: 0 }, e: { r: 0, c: periodCol(nPeriods - 1) - 1 } });
 
@@ -248,7 +249,7 @@ function buildWorkbook(){
         for(let k = 0; k < helperColCount; k++) setCell(helperCol(k) + excelRow, blankCell(cellStyle));
         if(row.showPeriodLabels){
           labels.forEach((lab, i) => {
-            setCell(colLetter(periodCol(i)) + excelRow, { t: 's', v: lab, s: cellStyle });
+            setCell(colLetter(periodCol(i)) + excelRow, { t: 's', v: lab, s: mergeXlStyle(cellStyle, { alignment: { horizontal: 'right' } }) });
           });
         } else {
           // No period data on this row (e.g. a plain blank/divider row) — give every
