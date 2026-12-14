@@ -5,6 +5,9 @@
  "100-simplify-fmide.spec.js": 9.4,
  "100-simplify-viewer.spec.js": 12,
  "100-simplify.spec.js": 12.2,
+ "101-ad-video.spec.js": 130,
+ "102-course.spec.js": 130,
+ "103-excel-readable.spec.js": 35,
  "11-preferences.spec.js": 15.9,
  "12-web-app.spec.js": 50.8,
  "13-plugs.spec.js": 13.2,
@@ -14,6 +17,7 @@
  "17-agreement.spec.js": 23,
  "18-ir.spec.js": 152,
  "19-excel-ir.spec.js": 65.6,
+ "2-excel-values.spec.js": 40,
  "20-functions.spec.js": 30.5,
  "21-functions-fmide.spec.js": 86.1,
  "22-library-packs.spec.js": 52.9,
@@ -102,5 +106,6 @@
  "95-xlsx-patch.spec.js": 0.7,
  "96-viewer-excel.spec.js": 44.7,
  "97-make-viewers.spec.js": 0.1,
- "98-gallery.spec.js": 0.2
+ "98-gallery.spec.js": 0.2,
+ "99-recipe-links.spec.js": 20
 }
