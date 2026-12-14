@@ -134,6 +134,7 @@ function renderTutorialCard(){
   card.append(head, bar, make('p', 'tutorial-text', step.text));
   if(practice.armed && !last) card.appendChild(make('p', 'tutorial-waiting', 'Moves on when you have done it.'));
   if(i === 0) card.appendChild(make('p', 'tutorial-waiting', 'Practice: nothing here is kept, and your own model comes back at the end.'));
+  if(i === 0) appendVideoLinks(card, tutorialVideos(t.id), false); // H4c: its video, on the first card
   const actions = make('div', 'tutorial-actions');
   const btn = (label, cls, fn) => { const b = make('button', cls, label); b.type = 'button'; b.addEventListener('click', fn); actions.appendChild(b); return b; };
   btn('Exit', 'tutorial-exit', () => stopTutorial(true));
@@ -158,6 +159,8 @@ function showTutorialPointer(selector){
 function hideTutorialPointer(){ const ring = $('tutorialPointer'); if(ring) ring.remove(); }
 
 // ---- where they are found: the top of the Help panel, and the first screen ----
+// The video course's episodes for a tutorial (src/help/videos.js, step 10 H4c).
+function tutorialVideos(id){ return videoList(COURSE_VIDEOS, VIDEO_LINKS.fmgraphTutorials[id]); }
 function renderTutorialList(body, mk){
   if(isPhone()) return; // they practise building charts: a tablet or computer (step 17)
   body.appendChild(mk('h3', 'help-group', 'Tutorials'));
@@ -167,6 +170,7 @@ function renderTutorialList(body, mk){
     const text = mk('div', 'help-command-text');
     text.appendChild(mk('div', 'help-command-name', '🎓 ' + t.title + ' · ' + t.minutes + ' min'));
     text.appendChild(mk('div', 'help-command-sentence', t.summary));
+    appendVideoLinks(text, tutorialVideos(t.id), false); // H4c
     row.appendChild(text);
     const go = mk('button', 'help-run help-tutorial-start', '▶');
     go.type = 'button';

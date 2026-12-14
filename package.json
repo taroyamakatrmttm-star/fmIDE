@@ -45,6 +45,7 @@
     "test:videos": "playwright test tests/35-video-scripts.spec.js",
     "test:ad": "playwright test tests/101-ad-video.spec.js",
     "test:course": "playwright test tests/102-course.spec.js",
+    "test:video-links": "playwright test tests/104-video-links.spec.js",
     "test:module-layouts": "playwright test tests/36-module-layouts.spec.js",
     "test:template-attachments": "playwright test tests/37-template-attachments.spec.js",
     "test:template-layouts": "playwright test tests/38-template-layouts-excel.spec.js",

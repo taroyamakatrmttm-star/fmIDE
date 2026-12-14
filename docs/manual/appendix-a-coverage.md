@@ -34,7 +34,7 @@ The build order is in [`docs/architecture/build-order.md`](../architecture/build
 | 7 | One calculation for both apps, units, functions, new operators | [2.4](02-building-models.md#operators), [2.5](02-building-models.md#timing-conditions), [2.12](02-building-models.md#same-numbers), [3.5–3.9](03-reuse.md#first-function), [4.4](04-macros-scripting.md#scripting-fm), [5.4](05-excelexporter.md#differences), [5.5](05-excelexporter.md#functions-in-excel) |
 | 8 | Library packs, the community library and its catalogue, Browse Library | [3.10–3.12](03-reuse.md#library-packs) |
 | 9 | Touch: finger and pen, tablets | [2.13](02-building-models.md#tablet) |
-| 10 | Help, tutorials, help pages on the website, What's new | [1.3](01-getting-started.md#finding-your-way) |
+| 10 | Help, tutorials, help pages on the website, What's new, the video course linked from Help | [1.3](01-getting-started.md#finding-your-way) |
 | 11 | The Excel look in ExcelExporter; remembered layouts | [2.11](02-building-models.md#canvas-look), [5.8](05-excelexporter.md#excel-look), [5.9](05-excelexporter.md#layouts) |
 | 12 | Faster canvas building | [2.9](02-building-models.md#building-faster) |
 | 13 | Zoom | [2.10](02-building-models.md#zoom) |
@@ -283,6 +283,7 @@ Oldest first. *Step* is the build step (and phase) the pull request belongs to; 
 | branch `claude/excel-unique-sheet-names` | 2026-11-17 | ExcelExporter: every tab name unique — two canvases whose names begin with the same 31 characters, or a block and its instance tab, are numbered instead of clashing | after 20 | [5.3](05-excelexporter.md#tabs-rows) |
 | branch `claude/excel-readable-layouts-579b0f` | 2026-12-13 | ExcelExporter: readable workbooks — frozen headings and labels, the label column fitting its longest name, Shade: values only (an Excel style choice), a row's own format laid over its role, negatives in brackets; fmIDE: a system template carrying a whole Excel layout | after 20 | [5.8](05-excelexporter.md#excel-look), [5.9](05-excelexporter.md#layouts) |
 | branch `claude/no-negative-zero` | 2026-11-18 | fmIDE, fmGraph and fmShowcase: a value that rounds to zero in its number format shows as 0.0 (0.0%, 0), never -0.0, as in Excel; real negatives unchanged | after 20 | [2.11](02-building-models.md#canvas-look) |
+| branch `claude/h4c-video-links-95da23` | 2026-12-13 | Help links the fmIDE video course on YouTube: a topic's episodes under its summary (▶ A07 Your first model (opens YouTube), in a new tab), a tutorial's in its row and on its first card, in fmIDE, ExcelExporter and fmGraph and on the site's help pages; step 10's last phase, H4c | 10 | [1.3](01-getting-started.md#finding-your-way) |
 
 ---
 

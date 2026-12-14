@@ -9,6 +9,8 @@
 
 // build:include help/fmgraph-whats-new.js
 
+// build:include help/videos.js
+
 const HELP_SIZE_KEY = 'fmgraph-help-size';
 const NEWS_SEEN_KEY = 'fmgraph-whats-new-seen';
 let newsSeen = '';
@@ -18,6 +20,8 @@ const help = createHelpPanel({
   manual: '06-fmgraph',
   placeholder: 'Search help — e.g. "slider" or "reach"',
   homeTop: (body, mk) => renderTutorialList(body, mk), // the tutorials (07b-tutorials.js)
+  // H4c: the video course's episodes for a topic (src/help/videos.js), links opened on a click.
+  videos: (id) => videoList(COURSE_VIDEOS, VIDEO_LINKS.fmgraph[id]),
   size: { get: () => ({}), set: (v) => { store.put(HELP_SIZE_KEY, JSON.stringify(cleanHelpSize(v))).catch(() => {}); } },
   whatsNew: { entries: FMGRAPH_WHATS_NEW,
     intro: 'Every update to fmGraph so far, newest first: what changed, why, and how to use it.',

@@ -591,6 +591,10 @@
 .help-intro, .help-empty{ color:#475569; margin:4px 0 8px; }
 .help-manual{ display:block; margin:0 0 10px; color:#1d4ed8; text-decoration:none; font-weight:600; }
 .help-manual:hover, .help-manual:focus-visible{ text-decoration:underline; }
+.help-videos{ margin:4px 0 10px; }
+.help-videos-title{ margin-top:8px; }
+.help-video{ display:block; padding:2px 0; color:#1d4ed8; text-decoration:none; font-size:12.5px; }
+.help-video:hover, .help-video:focus-visible{ text-decoration:underline; }
 .help-group{ font-size:10.5px; font-weight:700; color:#64748b; text-transform:uppercase; letter-spacing:.5px; margin:14px 0 4px; }
 .help-topic-link{
   display:block; width:100%; text-align:left; border:1px solid transparent; background:none; border-radius:8px;
@@ -12335,6 +12339,9 @@ function renderTrialBar(){
 //                      contents, e.g. '05-excelexporter'): a link at the top of the panel opens
 //                      it on the published site, in the browser (manualAddress). The app itself
 //                      never fetches it: the person's click opens it, so the single file stays offline.
+//   options.videos (optional) — (topicId) → the topic's videos, [{ code, title, href }]
+//                      (videoList): shown under its summary as links (appendVideoLinks), opened
+//                      in a new tab on the person's click. The app never loads anything from them.
 //   richText(tag, cls, text) is returned too: the same {cmd:id} buttons, for the app's own cards.
 //   The styles are src/shared/help-panel.css; each app sets --help-top (where the panel
 //   starts) and makes room for it under body.help-open, using --help-w (the panel's width).
@@ -12361,6 +12368,51 @@ function manualAddress(page){
 }
 const HELP_DEFAULT_W = 380, HELP_MIN_W = 300, HELP_WIDE_AT = 600, HELP_KEEP_FREE = 200;
 // A saved size (the person's own setting, but read from storage): numbers in range, or left out.
+// The video links (step 10, phase H4c): the fmIDE video course on YouTube. The help data keeps
+// only each video's 11-character id; the address is made here and nowhere else.
+const VIDEO_ADDRESS = 'https://www.youtube.com/watch?v=';
+function videoAddress(id){
+  return typeof id === 'string' && /^[A-Za-z0-9_-]{11}$/.test(id) ? VIDEO_ADDRESS + id : '';
+}
+// table: { A01: { title, id }, … }; codes: the episodes a topic or tutorial links, in order →
+// [{ code, title, href }] for those with a public video (an id), each once.
+function videoList(table, codes){
+  const out = [];
+  if(!table || !Array.isArray(codes)) return out;
+  codes.forEach(code => {
+    if(typeof code !== 'string' || !/^[A-H]\d\d$/.test(code) || out.some(v => v.code === code)) return;
+    const v = Object.prototype.hasOwnProperty.call(table, code) ? table[code] : null;
+    const href = v ? videoAddress(v.id) : '';
+    if(href) out.push({ code, title: String(v.title || ''), href });
+  });
+  return out;
+}
+// Adds the links to parent: a heading ("Watch the video" / "Watch the videos") and one link a
+// video, "▶ A07 Your first model (opens YouTube)", opened in a new tab with nothing passed on.
+// heading false: the links only (a tutorial's row).
+function appendVideoLinks(parent, list, heading){
+  if(!parent || !Array.isArray(list) || !list.length) return null;
+  const box = document.createElement('div');
+  box.className = 'help-videos';
+  if(heading !== false){
+    const h = document.createElement('h3');
+    h.className = 'help-group help-videos-title';
+    h.textContent = list.length > 1 ? 'Watch the videos' : 'Watch the video';
+    box.appendChild(h);
+  }
+  list.forEach(v => {
+    const a = document.createElement('a');
+    a.className = 'help-video';
+    a.dataset.video = v.code;
+    a.textContent = '▶ ' + v.code + ' ' + v.title + ' (opens YouTube)';
+    a.href = v.href;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    box.appendChild(a);
+  });
+  parent.appendChild(box);
+  return box;
+}
 function cleanHelpSize(v){
   const out = {};
   if(!v || typeof v !== 'object') return out;
@@ -12818,6 +12870,7 @@ function createHelpPanel(options){
     art.dataset.topic = t.id;
     art.appendChild(make('h2', 'help-topic-title', t.title));
     if(t.summary) art.appendChild(make('p', 'help-summary', t.summary));
+    if(typeof options.videos === 'function') appendVideoLinks(art, options.videos(t.id) || []);
     (t.body || []).forEach(b => {
       if(b.p) art.appendChild(richText('p', 'help-p', b.p));
       if(b.tip) art.appendChild(richText('p', 'help-tip', '💡 ' + b.tip));
@@ -13150,6 +13203,15 @@ const FMGRAPH_HELP_TOPICS = [
 // person would notice. **A change people will notice adds its entry here in the same pull
 // request.**
 const FMGRAPH_WHATS_NEW = [
+  { id: 'video-links', date: '2026-12-13', title: 'Watch the video: the course, linked from Help',
+    summary: 'Help topics and tutorials now link the short videos of the course\'s fmGraph section on YouTube that teach them.',
+    what: [
+      'A Help topic shows "Watch the video" under its summary, with a link for each episode that teaches it, such as ▶ G01 Bars and sliders. Each tutorial links its video beside it in Help, and on its first card.',
+    ],
+    why: 'Some people learn faster by watching someone do it first, then trying it themselves.',
+    how: ['Open ❓ Help, choose a topic, and click a ▶ link under its summary. The video opens on YouTube in a new tab; fmGraph itself never connects to YouTube.'],
+    notes: ['An episode shows its link once it is published; the last ones are added as they go online.'],
+    see: ['what-is-fmgraph', 'bars'] },
   { id: 'play-motion-anyway', date: '2026-11-02', title: 'Play can move even when your device asks for reduced motion',
     summary: 'If your device asks for reduced motion, ▶ Animate on Play\'s strip makes Play swing anyway, and this browser remembers it.',
     what: [
@@ -13675,6 +13737,225 @@ const FMGRAPH_WHATS_NEW = [
     see: ['what-is-fmgraph', 'sliders', 'bars'] },
 ];
 
+// =====================================================================================
+// The video links in fmIDE's and fmGraph's Help (build step 10, phase H4c; docs/step10-help.md).
+// Copyright 2026 Taro Yamaka. Licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/,
+// docs/LICENSE-CC-BY-4.0.txt), unlike the code around it.
+// =====================================================================================
+// Plain data. The videos are the fmIDE video course on YouTube (tools/course.js, docs/course-brief.md),
+// linked from the Help topics and tutorials they teach. Only an episode's 11-character YouTube
+// id is kept here, never a whole address: the address is made by videoAddress() in
+// src/shared/help-panel.js. A link is a link the person clicks, opened in a new tab: the apps
+// never load anything from YouTube.
+//
+//   COURSE_VIDEOS — every episode, in course order: { title, id }. id is '' until the episode is
+//                   public; its links stay hidden till then. Written by tools/video-links.js
+//                   (node tools/video-links.js LOG) between the two "video table" lines — edit
+//                   the course, not this table.
+//   VIDEO_LINKS   — which episodes each Help topic and tutorial links, most useful first:
+//                   fmide (fmIDE's topics, src/help/fmide-help.js), fmideTutorials
+//                   (fmide-tutorials.js), fmgraph (fmgraph-help.js), fmgraphTutorials
+//                   (fmgraph-tutorials.js). ExcelExporter's are in its own file,
+//                   src/excel-exporter/help/excel-videos.js.
+// Test group 104 checks every id's form, that every topic, tutorial and episode named exists,
+// and that each link is one the user manual backs: one of the episode's lessons names the
+// topic or tutorial in its "In the app" line (or the link is in the test's short list of others).
+const COURSE_VIDEOS = {
+// video table: begin
+  A01: { title: 'Four apps, one model', id: 'zIu5wJDJMmI' },
+  A02: { title: 'Never hunt for a command', id: 'vlqMNs8E4NY' },
+  A03: { title: 'Ctrl+K finds anything', id: 'XXD-K6SYG20' },
+  A04: { title: 'Help that stays beside you', id: '2_6dbOnMCHA' },
+  A05: { title: 'Save it. Open it. Never lose it.', id: 'ROlAdCEv-yk' },
+  A06: { title: 'Make it yours', id: 'FnXJZBosG3Y' },
+  A07: { title: 'Your first model', id: 'vfFZy9h_EtM' },
+  A08: { title: 'Inputs, calculations and changes', id: 'pw7lXLB47GA' },
+  A09: { title: 'Time, built in', id: 'TKxGDeFAxk4' },
+  A10: { title: 'Carry it forward', id: '_OfqF9g_N-E' },
+  A11: { title: 'Own numbers, any distance', id: 'TMGKdoaBbZk' },
+  B01: { title: '31 operators, one toolbox', id: 'G5yyb6B3o7c' },
+  B02: { title: '+ adds them all', id: 'wRX8S8jKZDQ' },
+  B03: { title: '− takes away, in order', id: '5CINlv68rq4' },
+  B04: { title: '× multiplies', id: 'NdlH39OclM8' },
+  B05: { title: '÷ divides', id: 'gmM9mhpP3bY' },
+  B06: { title: '^ raises to a power', id: '41X7yMRZdRM' },
+  B07: { title: '% finds the remainder', id: '53tq2mGCUvo' },
+  B08: { title: '≤ at most', id: 'NEpeot2L1LA' },
+  B09: { title: '≥ at least', id: 'xUBdYd7G5SQ' },
+  B10: { title: '< less than', id: '6lEnWUr9aFk' },
+  B11: { title: '> greater than', id: 'f0pKhTTi5RE' },
+  B12: { title: '= equal', id: 'wYM7G2Q9pM4' },
+  B13: { title: '≠ not equal', id: 'S5dD4WUUSxQ' },
+  B14: { title: 'abs drops the sign', id: 'Vnt5wXqGy5A' },
+  B15: { title: 'min picks the smallest', id: 'WfNHVQDzzNo' },
+  B16: { title: 'max picks the biggest', id: 'RAf5XGs3NHA' },
+  B17: { title: 'ave averages', id: 'FcJzj96Pvy8' },
+  B18: { title: 'iferror catches errors', id: 'HodB-9jDiC0' },
+  B19: { title: 'period counts the years', id: 'TLZdGoFp1EQ' },
+  B20: { title: 'if chooses', id: '6IBHedeSOzA' },
+  B21: { title: 'and: all of them', id: 'IPkC3Lf9YkA' },
+  B22: { title: 'or: any of them', id: 'WTvxrl9H9bk' },
+  B23: { title: 'not flips it', id: '7fDgLg-fh9A' },
+  B24: { title: 'round, as Excel does', id: 'sSlTmV82yXU' },
+  B25: { title: 'roundup: always up', id: '1IOaF4E98Kw' },
+  B26: { title: 'rounddown: always down', id: 'eaYWgF9PHvE' },
+  B27: { title: 'ln, the natural log', id: 'WieGUyUKnZQ' },
+  B28: { title: 'exp, e to the power', id: 'QfQBwyevW_w' },
+  B29: { title: 'sqrt, the square root', id: 'dAH60qIt_Ko' },
+  B30: { title: 'int rounds down', id: 'tF08IGIcH5g' },
+  B31: { title: 'trunc cuts the decimals', id: 'Eea34PVOtWc' },
+  B32: { title: 'choose picks by number', id: 'Gy4wc1gvOYU' },
+  C01: { title: 'Canvases: one model, many sheets', id: 'jeJAz2ZM4AM' },
+  C02: { title: 'Aliases: one value, anywhere', id: 'jbvlOp57mho' },
+  C03: { title: 'Blocks: build once, use many times', id: 'XR8wv6qQS6w' },
+  C04: { title: 'Vertical blocks: one copy per year', id: 'h9reU9mflhc' },
+  C05: { title: 'Plugs and sockets: wired by name', id: 'pOHjIO2K91g' },
+  C06: { title: 'Add many rectangles at once', id: 'lR9NFjfVJJc' },
+  C07: { title: 'Snap, align, copy', id: 'YhvR0mB0eiw' },
+  C08: { title: 'Zoom: see it all, or up close', id: 'Gs_TbEy_IL8' },
+  C09: { title: 'The canvas look', id: 'CZx2hzlQty0' },
+  C10: { title: 'Same numbers in Excel', id: 'x3oCrfIijOU' },
+  C11: { title: 'Units, worked out for you', id: 'vzJFsZ6FEzc' },
+  C12: { title: 'On a tablet: finger and pen', id: 'L45RH3izPfA' },
+  C13: { title: 'On a phone: your inputs, in your hand', id: '0jvXHf90IGY' },
+  D01: { title: 'Templates: build it once', id: 'lxaAdgP7OpU' },
+  D02: { title: 'Template versions: update everywhere', id: 'qcGXNhu4O2E' },
+  D03: { title: 'System templates: a whole starter model', id: 'SkGud0ud1wA' },
+  D04: { title: 'Recipes: models from parts', id: 'dy4zVg5c-RY' },
+  D05: { title: 'Your first function', id: 'J2fW-7s0w2s' },
+  D06: { title: 'A function on the canvas', id: 'ct24mkcI508' },
+  D07: { title: 'Function versions', id: 'xb4X-y-cosY' },
+  D08: { title: 'Functions that call functions', id: 'Ql23cIC5Fe0' },
+  D09: { title: 'Share your functions', id: 'tFUs7Eq32mI' },
+  D10: { title: 'Library packs: a kit in one file', id: 'Xw_mTzS_Pho' },
+  D11: { title: 'The community library', id: 'K5HFnp9Ob0U' },
+  D12: { title: 'Share your pack with everyone', id: 'dRqwMlI-nrs' },
+  E01: { title: 'Record a macro', id: '6bkAcOPomlM' },
+  E02: { title: 'The Macro Builder: loops', id: 'gUntU78yEOE' },
+  E03: { title: 'Macros that keep working', id: '6hZhzLdUS0A' },
+  E04: { title: 'Script fmIDE with window.fm', id: '_y040maoUw4' },
+  E05: { title: 'Script fmGraph with window.fmGraph', id: 'LX59Ye5_8SM' },
+  F01: { title: 'Your first workbook', id: 'clw7B9Qcgjw' },
+  F02: { title: 'Finding your way in ExcelExporter', id: 'BuN9RTYv_aw' },
+  F03: { title: 'Tabs, rows and the Tree', id: 'iaXDF0XXV2s' },
+  F04: { title: 'Where Excel would differ', id: 'H-6Ze0fIn_M' },
+  F05: { title: 'Functions and if, round, choose in Excel', id: '0s23XQ7jX1Y' },
+  F06: { title: 'The Inputs tab', id: 'XPRihqv1WOY' },
+  F07: { title: 'Scenarios and Global Cases', id: 'DE_SSQlx6oU' },
+  F08: { title: 'Blocks in the workbook', id: 'Ad0tWgX-Bak' },
+  F09: { title: 'The Excel look', id: 'n3Zm-5_Ebk4' },
+  F10: { title: 'Layouts that are remembered', id: 'cnzYkRAKYpI' },
+  F11: { title: 'Tornado and Spider in Excel', id: 'bhojOz3eGx4' },
+  F12: { title: 'fmGraph boards in Excel', id: '_6PFQMWsRjs' },
+  F13: { title: 'The workbook from your phone', id: 'ZABK4bbX720' },
+  F14: { title: 'Import an Excel model', id: 'n11v4xAHlB0' },
+  F15: { title: 'What the import builds, and the check', id: '8fTFDrJ3hJ4' },
+  F16: { title: 'Save for fmIDE and carry on', id: 'XwrgG1Cu0pE' },
+  F17: { title: 'Actuals, forecasts and long sheets', id: 'yknql44td6Y' },
+  F18: { title: 'The round trip', id: 'jRJS_HQo_a8' },
+  F19: { title: 'Import safely: limits and fixes', id: 'fJaAeaIbxSA' },
+  G01: { title: 'Bars and sliders', id: 'H5Wz7j1CsC8' },
+  G02: { title: 'Columns and waterfalls', id: 'r8zyRODnuTc' },
+  G03: { title: 'Lines and the Free chart', id: 'J8IYC4COz-8' },
+  G04: { title: 'Boards: tabs, colours, scales', id: '2fxQE8Bvqu0' },
+  G05: { title: 'Full screen, and board files', id: 'YFghFxNHhlg' },
+  G06: { title: 'Trace, movers, and A against B', id: 'RDdU4lFx9_8' },
+  G07: { title: 'Scenarios and Play', id: 'sL5tUp0doZY' },
+  G08: { title: 'Tornado and Spider', id: 'WS0fXhneJ3s' },
+  G09: { title: 'Goal seek', id: 'VdOID3LKh3k' },
+  G10: { title: 'Boards on templates', id: '_5pHpa8KVTY' },
+  G11: { title: 'fmGraph on a phone', id: 'knXblIaBM2E' },
+  H01: { title: 'Make a showcase viewer', id: 'iLgpWpGZ0BQ' },
+  H02: { title: 'Excel inside the viewer', id: '-qQj_u7SEs8' },
+  H03: { title: 'Many viewers at once', id: 'v3dT2CrM8FU' },
+  H04: { title: 'The showcase gallery', id: 'sQN-x3I1x2A' },
+  H05: { title: 'Simplify a model for a lesson', id: 'l2BuL7FLU94' },
+// video table: end
+};
+
+const VIDEO_LINKS = {
+  fmide: {
+    'what-is-fmide': ['A01'],
+    'finding-your-way': ['A02', 'A03', 'A04', 'C08'],
+    'launcher-shortcuts': ['A03', 'A06'],
+    'customize-ribbon': ['A06'],
+    'documents': ['A05'],
+    'other-files': ['A05'],
+    'first-model': ['A07', 'A08'],
+    'rectangles': ['A08', 'C06', 'C11'],
+    'arrows': ['A07'],
+    'periods': ['A09'],
+    'values-over-time': ['A09', 'A10', 'A11'],
+    'period-shifts': ['A10', 'A11'],
+    'operators': ['B01', 'B02', 'B03', 'B04', 'B05', 'B06', 'B07', 'B08', 'B09', 'B10', 'B11',
+      'B14', 'B15', 'B16', 'B17', 'B18', 'B27', 'B28', 'B29', 'B30', 'B31'],
+    'timing-conditions': ['B19', 'B20', 'B21', 'B22', 'B23', 'B12', 'B13', 'B24', 'B25', 'B26', 'B32'],
+    'canvases': ['C01'],
+    'aliases': ['C02'],
+    'blocks': ['C03', 'C04'],
+    'plugs-sockets': ['C05', 'D04'],
+    'arranging': ['C06', 'C07'],
+    'formats': ['C09'],
+    'to-excel': ['C10', 'C11'],
+    'touch': ['C12', 'C08'],
+    'phone': ['C13'],
+    'templates': ['D01', 'D03'],
+    'template-versions': ['D02', 'D03'],
+    'recipes': ['D04'],
+    'functions': ['D05', 'D07', 'D08', 'D09'],
+    'function-nodes': ['D06', 'D07'],
+    'library-packs': ['D10', 'D09'],
+    'browse-library': ['D11'],
+    'share-library-pack': ['D12'],
+    'macros': ['E01', 'E04'],
+    'macro-steps': ['E02'],
+    'macro-variables': ['E02'],
+    'macro-references': ['E03'],
+    'macro-reliable': ['E03'],
+    'macro-errors': ['E03'],
+    'fmgraph': ['A01', 'G01'],
+    'showcase-viewer': ['H01', 'H02', 'H03', 'H04'],
+    'simplify': ['H05'],
+  },
+  fmideTutorials: {
+    'first-model': ['A07'],
+    'time': ['A10'],
+    'blocks': ['C03'],
+    'templates': ['D01'],
+    'functions': ['D05'],
+    'to-excel': ['F01'],
+    'fmgraph-to-excel': ['F12'],
+  },
+  fmgraph: {
+    'what-is-fmgraph': ['G01', 'E05'],
+    'bars': ['G01'],
+    'sliders': ['G01'],
+    'reach': ['G01'],
+    'charts': ['G02', 'G03'],
+    'free-chart': ['G03'],
+    'shared-period': ['G02'],
+    'boards': ['G04'],
+    'scale': ['G04'],
+    'common-scale': ['G04'],
+    'full-screen': ['G05'],
+    'board-file': ['G05', 'G10'],
+    'board-kept': ['G05'],
+    'explore': ['G06'],
+    'compare': ['G06'],
+    'scenarios': ['G07'],
+    'sensitivity': ['G08'],
+    'goal-seek': ['G09'],
+    'share-library': ['G10'],
+    'phone': ['G11'],
+  },
+  fmgraphTutorials: {
+    'sliders-and-bars': ['G01'],
+    'charts': ['G02'],
+    'trace-and-compare': ['G06'],
+    'scenarios': ['G07'],
+  },
+};
+
 const HELP_SIZE_KEY = 'fmgraph-help-size';
 const NEWS_SEEN_KEY = 'fmgraph-whats-new-seen';
 let newsSeen = '';
@@ -13684,6 +13965,8 @@ const help = createHelpPanel({
   manual: '06-fmgraph',
   placeholder: 'Search help — e.g. "slider" or "reach"',
   homeTop: (body, mk) => renderTutorialList(body, mk), // the tutorials (07b-tutorials.js)
+  // H4c: the video course's episodes for a topic (src/help/videos.js), links opened on a click.
+  videos: (id) => videoList(COURSE_VIDEOS, VIDEO_LINKS.fmgraph[id]),
   size: { get: () => ({}), set: (v) => { store.put(HELP_SIZE_KEY, JSON.stringify(cleanHelpSize(v))).catch(() => {}); } },
   whatsNew: { entries: FMGRAPH_WHATS_NEW,
     intro: 'Every update to fmGraph so far, newest first: what changed, why, and how to use it.',
@@ -13897,6 +14180,7 @@ function renderTutorialCard(){
   card.append(head, bar, make('p', 'tutorial-text', step.text));
   if(practice.armed && !last) card.appendChild(make('p', 'tutorial-waiting', 'Moves on when you have done it.'));
   if(i === 0) card.appendChild(make('p', 'tutorial-waiting', 'Practice: nothing here is kept, and your own model comes back at the end.'));
+  if(i === 0) appendVideoLinks(card, tutorialVideos(t.id), false); // H4c: its video, on the first card
   const actions = make('div', 'tutorial-actions');
   const btn = (label, cls, fn) => { const b = make('button', cls, label); b.type = 'button'; b.addEventListener('click', fn); actions.appendChild(b); return b; };
   btn('Exit', 'tutorial-exit', () => stopTutorial(true));
@@ -13921,6 +14205,8 @@ function showTutorialPointer(selector){
 function hideTutorialPointer(){ const ring = $('tutorialPointer'); if(ring) ring.remove(); }
 
 // ---- where they are found: the top of the Help panel, and the first screen ----
+// The video course's episodes for a tutorial (src/help/videos.js, step 10 H4c).
+function tutorialVideos(id){ return videoList(COURSE_VIDEOS, VIDEO_LINKS.fmgraphTutorials[id]); }
 function renderTutorialList(body, mk){
   if(isPhone()) return; // they practise building charts: a tablet or computer (step 17)
   body.appendChild(mk('h3', 'help-group', 'Tutorials'));
@@ -13930,6 +14216,7 @@ function renderTutorialList(body, mk){
     const text = mk('div', 'help-command-text');
     text.appendChild(mk('div', 'help-command-name', '🎓 ' + t.title + ' · ' + t.minutes + ' min'));
     text.appendChild(mk('div', 'help-command-sentence', t.summary));
+    appendVideoLinks(text, tutorialVideos(t.id), false); // H4c
     row.appendChild(text);
     const go = mk('button', 'help-run help-tutorial-start', '▶');
     go.type = 'button';

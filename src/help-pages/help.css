@@ -23,6 +23,10 @@ article.topic { margin-bottom: 8px; }
 section.group > article.topic { border-top: 1px solid var(--line); padding-top: 4px; }
 nav.toc ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; }
 .how, .start { color: var(--fg); }
+section.videos { margin: 8px 0 18px; }
+section.videos h2 { font-size: 15px; margin: 0 0 4px; }
+section.videos ul { list-style: none; padding: 0; margin: 0; }
+section.videos li { margin: 2px 0; }
 @media print {
   header.top, footer, nav.toc, .back { display: none; }
   ul.topics li, .tip { border-color: #999; background: none; }

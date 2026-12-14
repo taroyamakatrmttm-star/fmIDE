@@ -272,3 +272,21 @@ test('the command prints the test files, one per line, and why with --why', () =
   const full = run('--files', 'src/shared/ir.js');
   expect(full.stdout.trim().split('\n')).toEqual(ALL);
 });
+
+// Tests that name an app only for its help data (HELP_DATA_ONLY, the owner's choice of
+// 14 December 2026): group 104 reads fmGraph's help and video links as data, so an fmGraph
+// change doesn't run it, but a change to that data does; the entry counts for nothing once
+// the test's code can open fmGraph.
+test('a test naming fmGraph only for its help data is not run for fmGraph\'s code, but is for its help data', () => {
+  for(const [spec, e] of Object.entries(I.HELP_DATA_ONLY)){
+    expect(fs.existsSync(path.join(__dirname, '..', spec)), spec).toBe(true);
+    expect(e.app).toBe('fmGraph');
+    expect(typeof e.why === 'string' && e.why.length > 10, spec).toBe(true);
+    expect(I.loadsOf(spec).has(I.APP_PAGES.fmGraph), spec).toBe(false);
+  }
+  const g = 'tests/104-video-links.spec.js';
+  expect(pick('src/fmgraph/js/05-render.js').tests).not.toContain(g);
+  for(const f of ['src/help/fmgraph-help.js', 'src/help/fmgraph-tutorials.js', 'src/help/videos.js', 'src/shared/help-panel.js']) expect(pick(f).tests, f).toContain(g);
+  for(const code of ["await openApp(page, 'fmGraph');", "read('apps', 'fmGraph.html')", 'await openFmGraph(page);', 'window.fmGraph.addBar()']) expect(I.OPENS_FMGRAPH.test(code), code).toBe(true);
+  expect(I.OPENS_FMGRAPH.test("V.VIDEO_LINKS.fmgraph['bars']; read('src', 'help', 'fmgraph-help.js')")).toBe(false);
+});

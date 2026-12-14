@@ -9,6 +9,7 @@
   // in a node's touch menu.
   // build:include help/fmide-help.js
   // build:include help/fmide-whats-new.js
+  // build:include help/videos.js
   // build:include shared/help-panel.js
   let helpPanelSize = {}; // H5a: { width, narrow } — ui.helpSize
   let whatsNewSeen = '';  // H5b: the date of the newest update seen — ui.whatsNewSeen
@@ -41,6 +42,8 @@
     },
     toast: (msg) => toast(msg),
     homeTop: (body, make) => renderTutorialList(body, make), // 01c: tutorials and the welcome card
+    // H4c: the video course's episodes for a topic (src/help/videos.js), links opened on a click.
+    videos: (id) => videoList(COURSE_VIDEOS, VIDEO_LINKS.fmide[id]),
     // H5a: the panel's width, in the person's own UI settings (ui.helpSize, saved with the
     // workspace; never from an imported file, never in a Preferences file).
     size: { get: () => helpPanelSize, set: (v) => { helpPanelSize = cleanHelpSize(v); saveWorkspaceSoon(); } },

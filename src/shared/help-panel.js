@@ -30,6 +30,9 @@
 //                      contents, e.g. '05-excelexporter'): a link at the top of the panel opens
 //                      it on the published site, in the browser (manualAddress). The app itself
 //                      never fetches it: the person's click opens it, so the single file stays offline.
+//   options.videos (optional) — (topicId) → the topic's videos, [{ code, title, href }]
+//                      (videoList): shown under its summary as links (appendVideoLinks), opened
+//                      in a new tab on the person's click. The app never loads anything from them.
 //   richText(tag, cls, text) is returned too: the same {cmd:id} buttons, for the app's own cards.
 //   The styles are src/shared/help-panel.css; each app sets --help-top (where the panel
 //   starts) and makes room for it under body.help-open, using --help-w (the panel's width).
@@ -56,6 +59,51 @@ export function manualAddress(page){
 }
 const HELP_DEFAULT_W = 380, HELP_MIN_W = 300, HELP_WIDE_AT = 600, HELP_KEEP_FREE = 200;
 // A saved size (the person's own setting, but read from storage): numbers in range, or left out.
+// The video links (step 10, phase H4c): the fmIDE video course on YouTube. The help data keeps
+// only each video's 11-character id; the address is made here and nowhere else.
+export const VIDEO_ADDRESS = 'https://www.youtube.com/watch?v=';
+export function videoAddress(id){
+  return typeof id === 'string' && /^[A-Za-z0-9_-]{11}$/.test(id) ? VIDEO_ADDRESS + id : '';
+}
+// table: { A01: { title, id }, … }; codes: the episodes a topic or tutorial links, in order →
+// [{ code, title, href }] for those with a public video (an id), each once.
+export function videoList(table, codes){
+  const out = [];
+  if(!table || !Array.isArray(codes)) return out;
+  codes.forEach(code => {
+    if(typeof code !== 'string' || !/^[A-H]\d\d$/.test(code) || out.some(v => v.code === code)) return;
+    const v = Object.prototype.hasOwnProperty.call(table, code) ? table[code] : null;
+    const href = v ? videoAddress(v.id) : '';
+    if(href) out.push({ code, title: String(v.title || ''), href });
+  });
+  return out;
+}
+// Adds the links to parent: a heading ("Watch the video" / "Watch the videos") and one link a
+// video, "▶ A07 Your first model (opens YouTube)", opened in a new tab with nothing passed on.
+// heading false: the links only (a tutorial's row).
+export function appendVideoLinks(parent, list, heading){
+  if(!parent || !Array.isArray(list) || !list.length) return null;
+  const box = document.createElement('div');
+  box.className = 'help-videos';
+  if(heading !== false){
+    const h = document.createElement('h3');
+    h.className = 'help-group help-videos-title';
+    h.textContent = list.length > 1 ? 'Watch the videos' : 'Watch the video';
+    box.appendChild(h);
+  }
+  list.forEach(v => {
+    const a = document.createElement('a');
+    a.className = 'help-video';
+    a.dataset.video = v.code;
+    a.textContent = '▶ ' + v.code + ' ' + v.title + ' (opens YouTube)';
+    a.href = v.href;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    box.appendChild(a);
+  });
+  parent.appendChild(box);
+  return box;
+}
 export function cleanHelpSize(v){
   const out = {};
   if(!v || typeof v !== 'object') return out;
@@ -513,6 +561,7 @@ export function createHelpPanel(options){
     art.dataset.topic = t.id;
     art.appendChild(make('h2', 'help-topic-title', t.title));
     if(t.summary) art.appendChild(make('p', 'help-summary', t.summary));
+    if(typeof options.videos === 'function') appendVideoLinks(art, options.videos(t.id) || []);
     (t.body || []).forEach(b => {
       if(b.p) art.appendChild(richText('p', 'help-p', b.p));
       if(b.tip) art.appendChild(richText('p', 'help-tip', '💡 ' + b.tip));

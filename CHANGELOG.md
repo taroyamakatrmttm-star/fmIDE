@@ -2,6 +2,12 @@
 
 Notable changes before this repository existed (recorded from the development history). From here on, Git keeps the detail.
 
+## Help links the video course (step 10, H4c)
+- Help topics link the episodes of the fmIDE video course on YouTube that teach them: "Watch the video" under a topic's summary, a link per episode ("▶ A07 Your first model (opens YouTube)"), opened in a new tab. In fmIDE, ExcelExporter (its own links, in its own file) and fmGraph, and on the site's help pages; a tutorial links its video in its row in Help and on its first card. The showcase viewer has none.
+- Only 11-character YouTube ids are kept (`src/help/videos.js`, `src/excel-exporter/help/excel-videos.js`); `node tools/video-links.js LOG` fills them in from the upload log, public episodes only. The apps never load anything from YouTube.
+- Step 10 is done.
+- Tests: group 104 (new: in place of the planned fingerprint, every link is checked to be one the manual backs). Branch `claude/h4c-video-links-95da23`.
+
 ## The library checker: one version approved twice
 - A version shared again is compared with the copy its origin names, not only with the first approved copy: the library's CFWF v15 and Corkscrew v1, approved twice with different attachments, can be shared again from either pack. Two such approved copies are a warning in library mode, naming both packs.
 - Tests: group 24 (new case). Branch `claude/checker-dup-version-3cde32`.

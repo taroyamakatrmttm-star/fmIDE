@@ -1027,6 +1027,10 @@ var XLSX = (function(){
 .help-intro, .help-empty{ color:#475569; margin:4px 0 8px; }
 .help-manual{ display:block; margin:0 0 10px; color:#1d4ed8; text-decoration:none; font-weight:600; }
 .help-manual:hover, .help-manual:focus-visible{ text-decoration:underline; }
+.help-videos{ margin:4px 0 10px; }
+.help-videos-title{ margin-top:8px; }
+.help-video{ display:block; padding:2px 0; color:#1d4ed8; text-decoration:none; font-size:12.5px; }
+.help-video:hover, .help-video:focus-visible{ text-decoration:underline; }
 .help-group{ font-size:10.5px; font-weight:700; color:#64748b; text-transform:uppercase; letter-spacing:.5px; margin:14px 0 4px; }
 .help-topic-link{
   display:block; width:100%; text-align:left; border:1px solid transparent; background:none; border-radius:8px;
@@ -10878,6 +10882,9 @@ backLink.addEventListener('click', (ev) => {
 //                      contents, e.g. '05-excelexporter'): a link at the top of the panel opens
 //                      it on the published site, in the browser (manualAddress). The app itself
 //                      never fetches it: the person's click opens it, so the single file stays offline.
+//   options.videos (optional) — (topicId) → the topic's videos, [{ code, title, href }]
+//                      (videoList): shown under its summary as links (appendVideoLinks), opened
+//                      in a new tab on the person's click. The app never loads anything from them.
 //   richText(tag, cls, text) is returned too: the same {cmd:id} buttons, for the app's own cards.
 //   The styles are src/shared/help-panel.css; each app sets --help-top (where the panel
 //   starts) and makes room for it under body.help-open, using --help-w (the panel's width).
@@ -10904,6 +10911,51 @@ function manualAddress(page){
 }
 const HELP_DEFAULT_W = 380, HELP_MIN_W = 300, HELP_WIDE_AT = 600, HELP_KEEP_FREE = 200;
 // A saved size (the person's own setting, but read from storage): numbers in range, or left out.
+// The video links (step 10, phase H4c): the fmIDE video course on YouTube. The help data keeps
+// only each video's 11-character id; the address is made here and nowhere else.
+const VIDEO_ADDRESS = 'https://www.youtube.com/watch?v=';
+function videoAddress(id){
+  return typeof id === 'string' && /^[A-Za-z0-9_-]{11}$/.test(id) ? VIDEO_ADDRESS + id : '';
+}
+// table: { A01: { title, id }, … }; codes: the episodes a topic or tutorial links, in order →
+// [{ code, title, href }] for those with a public video (an id), each once.
+function videoList(table, codes){
+  const out = [];
+  if(!table || !Array.isArray(codes)) return out;
+  codes.forEach(code => {
+    if(typeof code !== 'string' || !/^[A-H]\d\d$/.test(code) || out.some(v => v.code === code)) return;
+    const v = Object.prototype.hasOwnProperty.call(table, code) ? table[code] : null;
+    const href = v ? videoAddress(v.id) : '';
+    if(href) out.push({ code, title: String(v.title || ''), href });
+  });
+  return out;
+}
+// Adds the links to parent: a heading ("Watch the video" / "Watch the videos") and one link a
+// video, "▶ A07 Your first model (opens YouTube)", opened in a new tab with nothing passed on.
+// heading false: the links only (a tutorial's row).
+function appendVideoLinks(parent, list, heading){
+  if(!parent || !Array.isArray(list) || !list.length) return null;
+  const box = document.createElement('div');
+  box.className = 'help-videos';
+  if(heading !== false){
+    const h = document.createElement('h3');
+    h.className = 'help-group help-videos-title';
+    h.textContent = list.length > 1 ? 'Watch the videos' : 'Watch the video';
+    box.appendChild(h);
+  }
+  list.forEach(v => {
+    const a = document.createElement('a');
+    a.className = 'help-video';
+    a.dataset.video = v.code;
+    a.textContent = '▶ ' + v.code + ' ' + v.title + ' (opens YouTube)';
+    a.href = v.href;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    box.appendChild(a);
+  });
+  parent.appendChild(box);
+  return box;
+}
 function cleanHelpSize(v){
   const out = {};
   if(!v || typeof v !== 'object') return out;
@@ -11361,6 +11413,7 @@ function createHelpPanel(options){
     art.dataset.topic = t.id;
     art.appendChild(make('h2', 'help-topic-title', t.title));
     if(t.summary) art.appendChild(make('p', 'help-summary', t.summary));
+    if(typeof options.videos === 'function') appendVideoLinks(art, options.videos(t.id) || []);
     (t.body || []).forEach(b => {
       if(b.p) art.appendChild(richText('p', 'help-p', b.p));
       if(b.tip) art.appendChild(richText('p', 'help-tip', '💡 ' + b.tip));
@@ -11801,6 +11854,15 @@ const EXCEL_HELP_TOPICS = [
 // ExcelExporter has no command list, so texts name buttons in words. Test group 43 checks it.
 // **A change people will notice adds its entry here in the same pull request.**
 const EXCEL_WHATS_NEW = [
+  { id: 'video-links', date: '2026-12-13', title: 'Watch the video: the course, linked from Help',
+    summary: 'Help topics now link the short videos of the course\'s ExcelExporter section on YouTube that teach them.',
+    what: [
+      'A Help topic shows "Watch the video" under its summary, with a link for each episode that teaches it, such as ▶ F01 Your first workbook. Importing an Excel model links all six import episodes.',
+      'The same links are on ExcelExporter\'s help pages on the website.',
+    ],
+    why: 'Some people learn faster by watching someone do it first, then trying it themselves.',
+    how: ['Open ❓ Help, choose a topic, and click a ▶ link under its summary. The video opens on YouTube in a new tab; ExcelExporter itself never connects to YouTube.'],
+    see: ['what-is-excelexporter', 'import-excel'] },
   { id: 'readable-workbooks', date: '2026-12-13', title: 'Workbooks that are easier to read',
     summary: 'Frozen headings, line names in full, shading only on the numbers, row formats that keep their role\'s colours, and brackets for negatives.',
     what: [
@@ -12500,10 +12562,76 @@ const EXCEL_WHATS_NEW = [
     see: ['what-is-excelexporter', 'scenarios'] },
 ];
 
+// =====================================================================================
+// The video links in ExcelExporter's Help (build step 10, phase H4c; docs/step10-help.md).
+// Copyright 2026 Taro Yamaka. All rights reserved — part of ExcelExporter, under its licence
+// (LICENSING.md), like the help text beside it (excel-help.js).
+// =====================================================================================
+// Plain data. The videos are section F of the fmIDE video course on YouTube (tools/course.js),
+// linked from the Help topics they teach. Only an episode's 11-character YouTube id is kept,
+// never a whole address (videoAddress() in src/shared/help-panel.js makes it); a link opens in a
+// new tab when the person clicks it, and ExcelExporter never loads anything from YouTube.
+//
+//   EXCEL_COURSE_VIDEOS — section F's episodes: { title, id }; id is '' until the episode is
+//                         public (its links stay hidden till then). Written by
+//                         tools/video-links.js between the two "video table" lines.
+//   EXCEL_VIDEO_LINKS   — which episodes each Help topic (excel-help.js) links, most useful first.
+// Test group 104 checks them, as it checks fmIDE's (src/help/videos.js).
+const EXCEL_COURSE_VIDEOS = {
+// video table: begin
+  F01: { title: 'Your first workbook', id: 'clw7B9Qcgjw' },
+  F02: { title: 'Finding your way in ExcelExporter', id: 'BuN9RTYv_aw' },
+  F03: { title: 'Tabs, rows and the Tree', id: 'iaXDF0XXV2s' },
+  F04: { title: 'Where Excel would differ', id: 'H-6Ze0fIn_M' },
+  F05: { title: 'Functions and if, round, choose in Excel', id: '0s23XQ7jX1Y' },
+  F06: { title: 'The Inputs tab', id: 'XPRihqv1WOY' },
+  F07: { title: 'Scenarios and Global Cases', id: 'DE_SSQlx6oU' },
+  F08: { title: 'Blocks in the workbook', id: 'Ad0tWgX-Bak' },
+  F09: { title: 'The Excel look', id: 'n3Zm-5_Ebk4' },
+  F10: { title: 'Layouts that are remembered', id: 'cnzYkRAKYpI' },
+  F11: { title: 'Tornado and Spider in Excel', id: 'bhojOz3eGx4' },
+  F12: { title: 'fmGraph boards in Excel', id: '_6PFQMWsRjs' },
+  F13: { title: 'The workbook from your phone', id: 'ZABK4bbX720' },
+  F14: { title: 'Import an Excel model', id: 'n11v4xAHlB0' },
+  F15: { title: 'What the import builds, and the check', id: '8fTFDrJ3hJ4' },
+  F16: { title: 'Save for fmIDE and carry on', id: 'XwrgG1Cu0pE' },
+  F17: { title: 'Actuals, forecasts and long sheets', id: 'yknql44td6Y' },
+  F18: { title: 'The round trip', id: 'jRJS_HQo_a8' },
+  F19: { title: 'Import safely: limits and fixes', id: 'fJaAeaIbxSA' },
+// video table: end
+};
+
+const EXCEL_VIDEO_LINKS = {
+  'what-is-excelexporter': ['F01', 'F02'],
+  'load-model': ['F01'],
+  'generate': ['F02'],
+  'tabs': ['F03'],
+  'rows': ['F03'],
+  'tree-view': ['F03', 'F09'],
+  'differences': ['F04', 'F05'],
+  'inputs-tab': ['F06', 'F07'],
+  'scenarios': ['F07', 'F06'],
+  'blocks': ['F08'],
+  'module-layouts': ['F08', 'F10'],
+  'formats': ['F09', 'F18'],
+  'remembered': ['F10'],
+  'template-layouts': ['F10'],
+  'sensitivity': ['F11'],
+  'fmgraph-in-excel': ['F12'],
+  'fmgraph-scenarios': ['F12'],
+  'fmgraph-dashboard': ['F12'],
+  'fmgraph-charts': ['F12'],
+  'phone': ['F13'],
+  'import-excel': ['F14', 'F15', 'F16', 'F17', 'F18', 'F19'],
+  'back-to-fmide': ['F16'],
+};
+
 const excelHelp = createHelpPanel({
   groups: EXCEL_HELP_GROUPS, topics: EXCEL_HELP_TOPICS,
   intro: 'Plain-English guides to ExcelExporter. Pick a topic, or search above. The "?" beside a heading opens its topic.',
   manual: '05-excelexporter',
+  // H4c: the video course's episodes for a topic (excel-videos.js), links opened on a click.
+  videos: (id) => videoList(EXCEL_COURSE_VIDEOS, EXCEL_VIDEO_LINKS[id]),
   placeholder: 'Search help — e.g. "scenarios" or "tree view"',
   // H5a: the panel's width, kept in this browser (HELP_SIZE_KEY) for every model.
   size: { get: () => ({}), set: (v) => { layoutStore.put(HELP_SIZE_KEY, JSON.stringify(cleanHelpSize(v))).catch(() => {}); } },

@@ -11,6 +11,15 @@
 // ExcelExporter has no command list, so texts name buttons in words. Test group 43 checks it.
 // **A change people will notice adds its entry here in the same pull request.**
 const EXCEL_WHATS_NEW = [
+  { id: 'video-links', date: '2026-12-13', title: 'Watch the video: the course, linked from Help',
+    summary: 'Help topics now link the short videos of the course\'s ExcelExporter section on YouTube that teach them.',
+    what: [
+      'A Help topic shows "Watch the video" under its summary, with a link for each episode that teaches it, such as ▶ F01 Your first workbook. Importing an Excel model links all six import episodes.',
+      'The same links are on ExcelExporter\'s help pages on the website.',
+    ],
+    why: 'Some people learn faster by watching someone do it first, then trying it themselves.',
+    how: ['Open ❓ Help, choose a topic, and click a ▶ link under its summary. The video opens on YouTube in a new tab; ExcelExporter itself never connects to YouTube.'],
+    see: ['what-is-excelexporter', 'import-excel'] },
   { id: 'readable-workbooks', date: '2026-12-13', title: 'Workbooks that are easier to read',
     summary: 'Frozen headings, line names in full, shading only on the numbers, row formats that keep their role\'s colours, and brackets for negatives.',
     what: [
