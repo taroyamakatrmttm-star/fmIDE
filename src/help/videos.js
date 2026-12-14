@@ -18,7 +18,7 @@
 //                   (fmide-tutorials.js), fmgraph (fmgraph-help.js), fmgraphTutorials
 //                   (fmgraph-tutorials.js). ExcelExporter's are in its own file,
 //                   src/excel-exporter/help/excel-videos.js.
-// Test group 103 checks every id's form, that every topic, tutorial and episode named exists,
+// Test group 104 checks every id's form, that every topic, tutorial and episode named exists,
 // and that each link is one the user manual backs: one of the episode's lessons names the
 // topic or tutorial in its "In the app" line (or the link is in the test's short list of others).
 const COURSE_VIDEOS = {

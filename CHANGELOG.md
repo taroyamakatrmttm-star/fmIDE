@@ -6,7 +6,20 @@ Notable changes before this repository existed (recorded from the development hi
 - Help topics link the episodes of the fmIDE video course on YouTube that teach them: "Watch the video" under a topic's summary, a link per episode ("▶ A07 Your first model (opens YouTube)"), opened in a new tab. In fmIDE, ExcelExporter (its own links, in its own file) and fmGraph, and on the site's help pages; a tutorial links its video in its row in Help and on its first card. The showcase viewer has none.
 - Only 11-character YouTube ids are kept (`src/help/videos.js`, `src/excel-exporter/help/excel-videos.js`); `node tools/video-links.js LOG` fills them in from the upload log, public episodes only. The apps never load anything from YouTube.
 - Step 10 is done.
-- Tests: group 103 (new: in place of the planned fingerprint, every link is checked to be one the manual backs). Branch `claude/h4c-video-links-95da23`.
+- Tests: group 104 (new: in place of the planned fingerprint, every link is checked to be one the manual backs). Branch `claude/h4c-video-links-95da23`.
+
+## The library checker: one version approved twice
+- A version shared again is compared with the copy its origin names, not only with the first approved copy: the library's CFWF v15 and Corkscrew v1, approved twice with different attachments, can be shared again from either pack. Two such approved copies are a warning in library mode, naming both packs.
+- Tests: group 24 (new case). Branch `claude/checker-dup-version-3cde32`.
+
+## Readable workbooks, and a system template's Excel layout
+- ExcelExporter freezes the title, the period headings and the label columns on every model tab and the Inputs tab (Settings → Workbook → **Freeze headings and labels**, on by default), and makes column A as wide as the tab's longest line name, from 28 to 60 characters.
+- The period headings (row 2, and a label row's repeated headings) are right-aligned, as the period numbers and the values under them, on model tabs and the Inputs tab.
+- **Negatives in brackets** (Settings → Workbook, off by default) writes fmIDE's number formats and the fallback as `#,##0_);(#,##0)`.
+- The Excel style's new **Shade** choice: **Values only** (the new default) puts a value row's fill, border and colour on its numbers, leaving the line name and UOM plain; **Whole row** keeps the old look, and an Excel style saved before is upgraded to it (Excel style file version 2).
+- A rectangle row's own format (🎨 in the Tree view) now adds to its role's look: each part has a **Role's** box, and only the parts you change are the row's own (mapping file version 12, `style.layer`). Formats saved before still replace the role's look.
+- fmIDE: a system template can carry a whole Excel layout (from Layout → Export Mapping, through 📎 Attach Excel layout…); Replace current model gives the model that layout. Templates file 12, workspace 17, library pack 6.
+- Tests: group 103 (new); groups 4, 6, 7, 23 and 37 changed on purpose, and the version numbers in 14, 16, 20, 22, 50, 53, 67, 77, 90, 99 and 100. Branch `claude/excel-readable-layouts-579b0f`.
 
 ## The video course: sections B to H
 - The rest of the course, 97 episodes in the same style: **B** every operator (an overview, then one per operator, each ending on the real Excel formula), **C** building bigger (canvases, aliases, blocks, plugs, building faster, zoom, the canvas look, units, a tablet and a phone), **D** reusing your work (templates, recipes, functions, library packs), **E** macros and scripting, **F** ExcelExporter and importing an Excel model, **G** fmGraph, **H** fmShowcase. 108 episodes, about 1 h 49 min; every lesson of the manual has one. From section B the canvas is filmed at 125 %.

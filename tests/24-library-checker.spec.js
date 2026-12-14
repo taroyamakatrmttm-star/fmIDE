@@ -432,6 +432,41 @@ test.describe('a pull request', () => {
     expectError(bob, /bob-second-pack: template "Income Statement" v1: It isn't an exact copy of the version approved in the pack pack-checker-good-1/);
   });
 
+  // The library's CFWF v15 (14 December 2026): its owner approved one version id twice, with
+  // and without an attachment. A copy shared again matches the copy its origin names.
+  test('one version approved twice with different attachments: a copy shared again matches its origin\'s copy', ({}, testInfo) => {
+    const income = (lib) => lib.pack(ANN_PACK).templates.find(t => t.name === 'Income Statement');
+    const layout = { excel: { family: 'fam-income-statement', name: 'Income Statement', rows: [{ name: 'Revenue', section: 'calc', include: true }] } };
+    const SECOND = 'ann-second-pack';
+    const base = library(testInfo, 'base', lib => {
+      lib.putPack(newPack(lib, SECOND, 'Ann Example', { templates: [Object.assign({}, income(lib), { attachments: layout })] }));
+    });
+    expect(writeRecords(base, { account: ANN, date: DATE }).written).toBe(true);
+    // The library alone: both copies approved, a warning naming both packs, no error.
+    const lib = checkLibrary(base, {});
+    expectPass(lib);
+    expect(all(lib, 'warnings').join('\n')).toMatch(new RegExp(`pack ${SECOND}: template "Income Statement" v1: It and pack ${ANN_PACK}: template "Income Statement" v1 are approved copies of one version id with different Excel layouts or fmGraph boards`));
+    // Bob shares a copy again, naming one origin or the other.
+    const bobShares = (name, origin, attachments) => {
+      const head = library(testInfo, name);
+      fs.rmSync(head, { recursive: true }); fs.cpSync(base, head, { recursive: true });
+      const h = helpers(head), o = h.pack(origin);
+      const t = Object.assign({}, income(h), { origin: { packId: origin, packTitle: o.pack.title, author: o.pack.author, licence: o.pack.licence } });
+      if(attachments) t.attachments = attachments;
+      h.putPack(newPack(h, 'bob-second-pack', 'Bob Sample', { templates: [t] }));
+      writeRecords(head, { account: BOB, date: DATE });
+      return pr(head, base, BOB);
+    };
+    // From the second pack, with its layout: the case no pack could pass before the fix.
+    expectPass(bobShares('from-second', SECOND, layout));
+    expectPass(bobShares('from-first', ANN_PACK, null));
+    // Each must match its own origin's copy; a third, different copy is still refused.
+    expectError(bobShares('second-without', SECOND, null), /bob-second-pack: template "Income Statement" v1: It isn't an exact copy of the version approved in the pack ann-second-pack/);
+    expectError(bobShares('first-with', ANN_PACK, layout), /bob-second-pack: template "Income Statement" v1: It isn't an exact copy of the version approved in the pack pack-checker-good-1/);
+    const other = { excel: Object.assign({}, layout.excel, { name: 'Another layout' }) };
+    expectError(bobShares('third', SECOND, other), /bob-second-pack: template "Income Statement" v1: It isn't an exact copy of pack ann-second-pack/);
+  });
+
   test('a submitter changes only packs and records; checker.json and .github are the maintainers\'', ({}, testInfo) => {
     const { base, head } = bobPR(testInfo, lib => {
       lib.record('packs', BOB_PACK, () => {});

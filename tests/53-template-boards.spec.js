@@ -106,7 +106,9 @@ test('a system template takes a whole-model board; Save as new version carries i
   await F.openFmIDE(page);
   await importTemplates(page, testInfo, [planTemplate(), salesTemplate()]);
   await selectTemplate(page, 'Plan');
-  await expect(picker(page).locator('.template-attachment')).toHaveCount(0); // no Excel layout on a system template
+  // A system template has its Excel layout line too (a whole model's layout, since mapping file 12): one line, none attached.
+  await expect(picker(page).locator('.template-attachment')).toHaveCount(1);
+  await expect(picker(page).locator('.template-attachment')).toContainText('Excel');
   // Files that don't fit say why.
   const tries = [
     [{ kind: 'fmIDE-excel-module-layouts', version: 2, modules: [] }, /isn't an fmGraph board file/],
@@ -186,7 +188,7 @@ test('a pack carries a template\'s board: the preview marks it, and offers it fo
   // Save as Library Pack writes version 4 with it, and the checker passes it.
   const saved = await page.evaluate(() => fm.saveLibraryPack({ title: 'Plan', author: 'Ann Example', templates: ['Plan'], download: false }));
   const pack = typeof saved === 'string' ? JSON.parse(saved) : saved;
-  expect(pack.version).toBe(5);
+  expect(pack.version).toBe(6);
   const r = checkPack(JSON.stringify(pack, null, 2), pack.pack.id + '.fmide-pack.json');
   expect(r.errors).toEqual([]);
   expect(r.notes.map(n => n.message).join('\n')).toContain('It carries an fmGraph board.');

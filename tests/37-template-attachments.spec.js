@@ -55,10 +55,10 @@ test('Attach Excel layout… takes this family\'s entry from an ExcelExporter fi
   await expect(picker(page).locator('.template-attachment')).toContainText('An Excel layout is attached');
 
   const ws = await library(page);
-  expect(ws.version).toBe(16);
+  expect(ws.version).toBe(17);
   expect(ws.templates.find(t => t.name === 'Sales').attachments).toEqual({ excel: LAYOUT });
   const { data: tf } = await F.downloadJson(page, () => picker(page).locator('button', { hasText: '⇩ Export Templates' }).click());
-  expect(tf.version).toBe(11);
+  expect(tf.version).toBe(12);
   expect(tf.templates.find(t => t.name === 'Sales').attachments).toEqual({ excel: LAYOUT });
 
   await page.waitForTimeout(2500); // the autosave
@@ -163,7 +163,7 @@ test('Save as Library Pack writes pack v5 with the layout, and the pack checker 
   await importTemplates(page, testInfo, [salesTemplate({ excel: LAYOUT })]);
   const saved = await page.evaluate(() => fm.saveLibraryPack({ title: 'Sales module', author: 'Ann Example', templates: ['Sales'], download: false }));
   const data = typeof saved === 'string' ? JSON.parse(saved) : saved;
-  expect(data.version).toBe(5);
+  expect(data.version).toBe(6);
   expect(data.templates[0].attachments).toEqual({ excel: LAYOUT });
   const r = checkPack(JSON.stringify(data, null, 2), data.pack.id + '.fmide-pack.json');
   expect(r.errors).toEqual([]);
@@ -183,4 +183,72 @@ test('the pack checker refuses attachments fmIDE would drop, and hidden characte
   expect(errorsOf(check(p => { p.templates[0].attachments.python = { family: p.templates[0].family }; }))).toMatch(/aren't what fmIDE keeps/);
   expect(errorsOf(check(p => { p.templates[0].attachments.excel.customs[0].label = 'Top' + String.fromCharCode(0x202E) + 'line'; }))).toMatch(/hidden character/);
   expect(check(() => {}).errors).toEqual([]);
+});
+
+// A system template's whole Excel layout (templates v12, the library content programme, 13
+// December 2026): attached from a file saved by ExcelExporter's Layout → Export Mapping; Replace
+// current model makes it the model's own layout (the document's `excelLayout`), which
+// ExcelExporter uses first. Other files, other kinds and layouts that won't pass are refused.
+const SYS_FAMILY = 'fam-sample-system-0001';
+const MAPPING = { kind: 'fmIDE-excel-mapping', version: 12, tabs: [{ id: 'tab_c1', name: 'Sales sheet', order: 0 }],
+  rows: [{ id: 'c1|n1', canvasId: 'c1', nodeId: 'n1', tabId: 'tab_c1', section: 'input', order: 0, include: true,
+    style: { layer: true, font: { weight: '700' } } }], customRows: [], inputRows: [],
+  cfg: { startLabel: '2027', frequency: 'annual', fallbackFormat: '#,##0', fileName: 'sample', sectionsEnabled: true, freezePanes: true, negativesInBrackets: true } };
+const sampleSystem = (attachments) => Object.assign({ name: 'Sample model', kind: 'system', group: 'Mine', description: '', family: SYS_FAMILY, version: 1, note: '',
+  versionId: 'vid-sample-system-01',
+  data: { version: 9, kind: 'system', periods: ['2027', '2028'], canvases: [{ id: 'c1', name: 'Sales',
+    nodes: [{ id: 'n1', type: 'value', x: 60, y: 60, w: 170, h: 64, text: 'Price\n10', plugs: [] }], edges: [] }] } }, attachments ? { attachments } : {});
+
+test('a system template takes a whole Excel layout; Replace current model makes it the model\'s own', async ({ page }, testInfo) => {
+  await importTemplates(page, testInfo, [sampleSystem()], 11);
+  await picker(page).locator('.template-list button.template-family', { hasText: 'Sample model' }).click();
+  await expect(picker(page).locator('button.template-attach-excel')).toHaveText('📎 Attach Excel layout…');
+  // A module layouts file is for canvas templates.
+  await attach(page, await writeJson(testInfo, 'layouts.json', layoutsFile([LAYOUT])));
+  expect(await F.dialogText(page)).toMatch(/^That isn't an Excel layout\. In ExcelExporter, open this model and use Layout → Export Mapping/);
+  await F.dismissMessage(page);
+  // A layout from a newer ExcelExporter is refused.
+  await attach(page, await writeJson(testInfo, 'newer.json', Object.assign({}, MAPPING, { version: 99 })));
+  expect(await F.dialogText(page)).toMatch(/newer ExcelExporter/);
+  await F.dismissMessage(page);
+  await attach(page, await writeJson(testInfo, 'mapping.json', MAPPING));
+  expect(await F.dialogText(page)).toBe('Excel layout attached to version 1 of "Sample model".');
+  await F.dismissMessage(page);
+  await expect(picker(page).locator('.template-attachment')).toContainText('Replace current model gives the model this layout');
+
+  const ws = await library(page);
+  expect(ws.version).toBe(17);
+  expect(ws.templates.find(t => t.name === 'Sample model').attachments).toEqual({ excel: Object.assign({ family: SYS_FAMILY }, MAPPING) });
+  const { data: tf } = await F.downloadJson(page, () => picker(page).locator('button', { hasText: '⇩ Export Templates' }).click());
+  expect(tf.version).toBe(12);
+  await page.keyboard.press('Escape');
+
+  await page.evaluate(() => fm.insertTemplate('Sample model', 'replace'));
+  expect((await library(page)).excelLayout).toEqual(MAPPING);
+  // Added alongside, the ids change: the layout isn't carried.
+  await page.evaluate(() => fm.insertTemplate('Sample model', 'add'));
+  expect((await library(page)).excelLayout).toEqual(MAPPING);
+});
+
+test('a system template\'s Excel layout from a file: only a layout file of its own family, as plain data, is kept', async ({ page }, testInfo) => {
+  const own = Object.assign({ family: SYS_FAMILY }, MAPPING);
+  await importTemplates(page, testInfo, [
+    sampleSystem({ excel: own }),
+    Object.assign(sampleSystem({ excel: Object.assign({}, own, { kind: 'fmIDE-excel-module-layouts' }) }), { name: 'Wrong kind', family: 'fam-wrong-kind-0001', versionId: 'vid-wrong-kind-0001' }),
+    Object.assign(sampleSystem({ excel: own }), { name: 'Other family', family: 'fam-other-fam-0001', versionId: 'vid-other-fam-0001' }),
+  ], 12);
+  const t = (await library(page)).templates;
+  expect(t.find(x => x.name === 'Sample model').attachments).toEqual({ excel: own });
+  expect(t.find(x => x.name === 'Wrong kind').attachments).toBeUndefined();
+  expect(t.find(x => x.name === 'Other family').attachments).toBeUndefined();
+  // The pack checker keeps to the same rule.
+  const pack = { kind: 'fmIDE-library-pack', version: 6, pack: { id: 'pack-sample-model-1', title: 'Sample model', author: 'Ann Example', licence: 'CC-BY-4.0', created: '2026-12-13' },
+    templates: [sampleSystem({ excel: own })], functions: [] };
+  const r = checkPack(JSON.stringify(pack, null, 2), pack.pack.id + '.fmide-pack.json');
+  expect(r.errors, JSON.stringify(r.errors)).toEqual([]);
+  expect(r.notes.map(n => n.message).join(' ')).toContain('a whole Excel layout');
+  // A module layouts entry on a system template is refused, as fmIDE would drop it.
+  pack.templates[0].attachments.excel = Object.assign({}, LAYOUT, { family: SYS_FAMILY });
+  const bad = checkPack(JSON.stringify(pack, null, 2), pack.pack.id + '.fmide-pack.json');
+  expect(bad.errors.map(e => e.message).join(' ')).toMatch(/aren't what fmIDE keeps/);
 });

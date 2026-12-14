@@ -479,10 +479,14 @@ test.describe('Tree view: a row\'s own format, indent and the right-click comman
     await ed.locator('.fmt-decimals').dispatchEvent('change');
     await expect(row.locator('.tree-fmt-btn')).toHaveClass(/\bon\b/);
     let { label, periods } = await cellsOf(page, 'BS', 'Revenue');
-    for(const c of periods.concat([label])){
+    for(const c of periods){
       expect(fillOf(c), `${c.address} fill`).toBe('FFFDE68A');
       expect(c.font && c.font.bold, `${c.address} bold`).toBe(true);
     }
+    // Shade: values only (the Excel style's default since 13 December 2026; changed on purpose):
+    // the label keeps the row's bold but no fill.
+    expect(fillOf(label), 'label fill').toBe(null);
+    expect(label.font && label.font.bold, 'label bold').toBe(true);
     for(const c of periods) expect(c.numFmt, `${c.address} number format`).toBe('0.0%');
 
     await ed.locator('.fmt-reset').click();
@@ -619,7 +623,9 @@ test.describe('Tree view: a row\'s own format, indent and the right-click comman
     await ed.locator('.fmt-border-top').check();
     await ed.locator('.fmt-border-bottom').check();
     let { label, periods } = await cellsOf(page, 'BS', 'Revenue');
-    for(const c of periods.concat([label])){
+    // Shade: values only (changed on purpose, 13 December 2026): the border is on the numbers.
+    expect(Object.keys(label.border || {}).length, 'the label has no border').toBe(0);
+    for(const c of periods){
       expect(c.border.top && c.border.top.style, `${c.address} top`).toBe('thin');
       expect(c.border.top.color.argb, `${c.address} top colour`).toBe('FFB45309');
       expect(c.border.bottom && c.border.bottom.style, `${c.address} bottom`).toBe('thin');

@@ -1,4 +1,4 @@
-// 103. The video links in Help (step 10, phase H4c; docs/step10-help.md). The fmIDE video course
+// 104. The video links in Help (step 10, phase H4c; docs/step10-help.md). The fmIDE video course
 // on YouTube (tools/course.js) is linked from the Help topics and tutorials it teaches — fmIDE's
 // and fmGraph's in src/help/videos.js, ExcelExporter's in its own excel-videos.js — in the Help
 // panels, the tutorials (their row in Help and their first card) and the site's /help pages.

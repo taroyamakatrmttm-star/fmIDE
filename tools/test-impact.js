@@ -104,7 +104,7 @@ const EXTRA_LOADS = {};
 // (the owner's choice, 14 December 2026). Their mentions of that app don't count as opening it,
 // unless the file's code can open it after all (OPENS_FMGRAPH): then the entry is ignored.
 const HELP_DATA_ONLY = {
-  'tests/103-video-links.spec.js': { app: 'fmGraph', why: 'reads the help and video links of fmGraph as data; the links in fmGraph itself are checked in group 58' },
+  'tests/104-video-links.spec.js': { app: 'fmGraph', why: 'reads the help and video links of fmGraph as data; the links in fmGraph itself are checked in group 58' },
 };
 // Where a test can open fmGraph: its page, opener or global.
 const OPENS_FMGRAPH = /openApp\([^)]*'fmGraph'|fmGraph\.html|openFmGraph|window\.fmGraph|APP_PAGES\.fmGraph/;

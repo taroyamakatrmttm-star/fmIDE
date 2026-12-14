@@ -313,13 +313,20 @@ function checkLibrary(headDir, opts){
     // One version id is one version: everywhere the same family, number and content.
     const same = byVersionId.get(it.versionId);
     const first = same[0];
-    if(first !== it){
-      if(first.family !== it.family || first.version !== it.version || first.type !== it.type) out.error(it.where, `Its version id is already used by ${first.where}, a different version.`);
-      else if(first.text !== it.text){
+    // A copy shared again is compared with the copy its origin names, when the library holds
+    // it: the owner may have approved copies with different attachments (14 December 2026).
+    const ref = (it.reshared && same.find(o => !o.reshared && o.pack.id === it.raw.origin.packId)) || first;
+    if(ref !== it){
+      if(ref.family !== it.family || ref.version !== it.version || ref.type !== it.type) out.error(it.where, `Its version id is already used by ${ref.where}, a different version.`);
+      else if(ref.text !== it.text){
         // The owner's own version with other attachments: the version itself is unchanged
-        // (the family rule below still says whose it is).
-        if(first.content === it.content && !it.reshared && !first.reshared) out.note(it.where, `It is ${first.where} with a different Excel layout or fmGraph board; the version itself is unchanged.`);
-        else out.error(it.where, `It isn't an exact copy of ${first.where}, which has the same version id. An approved version is never changed: in fmIDE, use Save as new version on it (that gives it a new version id), then save the pack again.`);
+        // (the family rule below still says whose it is). Two such copies both approved:
+        // a warning for the library's maintainers, in library mode.
+        if(ref.content === it.content && !it.reshared && !ref.reshared){
+          if(!baseFiles && !isNewPack(it.pack.id) && !isNewPack(ref.pack.id)) out.warning(it.where, `It and ${ref.where} are approved copies of one version id with different Excel layouts or fmGraph boards. A copy shared again must match the copy its origin names.`);
+          else out.note(it.where, `It is ${ref.where} with a different Excel layout or fmGraph board; the version itself is unchanged.`);
+        }
+        else out.error(it.where, `It isn't an exact copy of ${ref.where}, which has the same version id. An approved version is never changed: in fmIDE, use Save as new version on it (that gives it a new version id), then save the pack again.`);
       }
     }
     // A version of a pack taken down isn't shared again in a new pack, unless an approved

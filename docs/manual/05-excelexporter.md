@@ -17,7 +17,7 @@ The numbers and formulas in this part were checked against the apps on `main` at
 | [5.5 Functions and the newer operators in Excel](#functions-in-excel) | Functions written out in full; the Functions tab; IF, ROUND, CHOOSE | step 7 D3, E1 ([#31](https://github.com/taroyamakatrmttm-star/fmIDE/pull/31), [#33](https://github.com/taroyamakatrmttm-star/fmIDE/pull/33)) |
 | [5.6 The Inputs tab, scenarios and Global Cases](#inputs-scenarios) | Gathering inputs, scenarios per input, whole-model cases | foundations, [#11](https://github.com/taroyamakatrmttm-star/fmIDE/pull/11), [#13](https://github.com/taroyamakatrmttm-star/fmIDE/pull/13), [#53](https://github.com/taroyamakatrmttm-star/fmIDE/pull/53), [#177](https://github.com/taroyamakatrmttm-star/fmIDE/pull/177) |
 | [5.7 Blocks in the workbook](#blocks-in-excel) | Instance tabs, vertical blocks' vintages | foundations, [#67](https://github.com/taroyamakatrmttm-star/fmIDE/pull/67) |
-| [5.8 The Excel look](#excel-look) | Your Excel style, a row's own format, exact number formats | step 11a ([#63](https://github.com/taroyamakatrmttm-star/fmIDE/pull/63)), [#190](https://github.com/taroyamakatrmttm-star/fmIDE/pull/190) |
+| [5.8 The Excel look](#excel-look) | Your Excel style, Shade, a row's own format over its role, exact number formats, frozen panes, brackets | step 11a ([#63](https://github.com/taroyamakatrmttm-star/fmIDE/pull/63)), [#190](https://github.com/taroyamakatrmttm-star/fmIDE/pull/190), branch `claude/excel-readable-layouts-579b0f` |
 | [5.9 Layouts that are remembered](#layouts) | Module and instance layouts, a template's layout, Attach to Template…, the layout in the document | step 11b–d ([#64](https://github.com/taroyamakatrmttm-star/fmIDE/pull/64)–[#67](https://github.com/taroyamakatrmttm-star/fmIDE/pull/67)), [#139](https://github.com/taroyamakatrmttm-star/fmIDE/pull/139), [#176](https://github.com/taroyamakatrmttm-star/fmIDE/pull/176), [#178](https://github.com/taroyamakatrmttm-star/fmIDE/pull/178) |
 | [5.10 Sensitivity: the Tornado and the Spider in Excel](#sensitivity) | One analysis, then several, live in Excel | step 16 ([#122](https://github.com/taroyamakatrmttm-star/fmIDE/pull/122), [#123](https://github.com/taroyamakatrmttm-star/fmIDE/pull/123)), step 19 B3a ([#150](https://github.com/taroyamakatrmttm-star/fmIDE/pull/150)), [#179](https://github.com/taroyamakatrmttm-star/fmIDE/pull/179) |
 | [5.11 fmGraph boards in Excel](#fmgraph-in-excel) | Scenarios, Tornado and Spider, sliders and charts carried into the workbook | step 19 ([#145](https://github.com/taroyamakatrmttm-star/fmIDE/pull/145)–[#156](https://github.com/taroyamakatrmttm-star/fmIDE/pull/156)), [#180](https://github.com/taroyamakatrmttm-star/fmIDE/pull/180), [#188](https://github.com/taroyamakatrmttm-star/fmIDE/pull/188) |
@@ -294,25 +294,29 @@ Each time a block is used, it calculates on its own, so each copy gets its own r
 > **You need:** ExcelExporter with a model.
 > **Time:** about 10 minutes.
 > **In the app:** ExcelExporter Help → *How the workbook looks* (`formats`), *The Tree View* (`tree-view`)
-> **Came in:** step 11a, the Excel look in ExcelExporter ([#63](https://github.com/taroyamakatrmttm-star/fmIDE/pull/63)); a row's own format [#46](https://github.com/taroyamakatrmttm-star/fmIDE/pull/46); borders side by side [#98](https://github.com/taroyamakatrmttm-star/fmIDE/pull/98); exact number formats [#190](https://github.com/taroyamakatrmttm-star/fmIDE/pull/190); the colour grid, branch `claude/colour-grid-picker-1c5e83`
+> **Came in:** step 11a, the Excel look in ExcelExporter ([#63](https://github.com/taroyamakatrmttm-star/fmIDE/pull/63)); a row's own format [#46](https://github.com/taroyamakatrmttm-star/fmIDE/pull/46); borders side by side [#98](https://github.com/taroyamakatrmttm-star/fmIDE/pull/98); exact number formats [#190](https://github.com/taroyamakatrmttm-star/fmIDE/pull/190); the colour grid, branch `claude/colour-grid-picker-1c5e83`; readable workbooks — Shade, row formats over their role, frozen panes, the label column's width, negatives in brackets, branch `claude/excel-readable-layouts-579b0f`
 
 How cells look in Excel belongs to ExcelExporter. fmIDE decides only the **number formats** ([lesson 2.11](02-building-models.md#canvas-look)); its canvas colours never reach Excel.
 
 ### Steps
 
 1. **⚙ Settings → Excel Style** (or **Layout → Excel Style…**). Every cell takes its look from one of seven **roles**: *Inputs*, *Calculations*, *Links*, *Headers*, *Section Headers*, *Labels* and *Notes*. Point at a role's name to see which cells it covers.
-2. For **Inputs**, pick a light yellow fill and a blue font colour: each colour box opens a grid of colours (light yellow is *Yellow, lightest*; **More…** for an exact colour). Close Settings.
-3. In the Rows panel's Tree, press **🎨** on **Profit**. Tick **Bold**, tick **Top** under the border, and type an **Excel number format** of `#,##0;(#,##0)` (negatives in brackets).
-4. Press **⬇ Generate .xlsx**.
+2. For **Inputs**, pick a light yellow fill and a blue font colour: each colour box opens a grid of colours (light yellow is *Yellow, lightest*; **More…** for an exact colour). Under the roles, leave **Shade** on **Values only**. Close Settings.
+3. In the Rows panel's Tree, press **🎨** on an input row, such as **Price**. Its fill, colour, bold and border each have a **Role's** box, ticked. Tick **Bold** (its *Role's bold* box unticks itself) and tick **Top** under the border.
+4. Press **🎨** on **Profit**. Tick **Bold**, tick **Top**, and type an **Excel number format** of `#,##0;(#,##0)` (negatives in brackets).
+5. **⚙ Settings → Workbook:** leave **Freeze headings and labels** ticked; tick **Negatives in brackets** if you want every number written that way.
+6. Press **⬇ Generate .xlsx**.
 
 ### Check it
 
-Every input cell is yellow with a blue font, in this workbook and every workbook you make from now on. Profit alone is bold, has a line above it, and would show a loss as (60).
+Every input's numbers are yellow with a blue font, in this workbook and every workbook you make from now on; the line names and UOM beside them stay plain. Price is bold and has a line above its numbers, and is still yellow, with the role's border on its other sides. Profit alone is bold, has a line above it, and would show a loss as (60). Scroll down and right in Excel: the title, the period headings and the line names stay in view.
 
 ### Good to know
 
 - **Your Excel style is yours,** the same for every model: it is kept in this browser. **Export Excel Style** and **Import Excel Style…** carry it to another computer; **Reset to Defaults…** brings back ExcelExporter's own look.
-- **A row's own format** (🎨) is part of this model's layout. *Reset to the Excel style* takes it off.
+- **Shade** (part of your Excel style): *Values only* puts a value row's fill, border and colour on its numbers; *Whole row* on every cell, as before. An Excel style saved before the choice existed keeps *Whole row*.
+- **A row's own format** (🎨) is part of this model's layout, and adds to the role's look: a part left on **Role's** stays as the role gives it. With **Role's border too** unticked, only the sides you tick are drawn. A format saved before the Role's boxes existed replaces the role's look, as it did. *Reset to the Excel style* takes it off.
+- **Frozen panes, brackets and the label column** are part of the layout: **Freeze headings and labels** (on unless turned off) keeps rows 1–3 and the label columns in view; **Negatives in brackets** (off unless turned on) writes fmIDE's formats and the fallback as `#,##0_);(#,##0)`; column A is as wide as the tab's longest line name, from 28 to 60 characters.
 - **Which number format wins,** first to last: the row's own Excel number format code; the row's own format; the rectangle's own 🎨 format in fmIDE; fmIDE's *Inputs* or *Calculations* role; the fallback number format (**⚙ Settings → Workbook**).
 - **Excel number format** takes Excel's own codes, as in *Format Cells → Custom*: `"£"#,##0`, `0.0"x"`, `#,##0.0,,"m"` for millions. A code Excel can't use is marked in red and not kept.
 
@@ -356,6 +360,7 @@ Under Tabs, a line says the layout was attached. In fmIDE's Templates window, th
 - **The layout in the document:** opened from fmIDE, each change here goes back to fmIDE and marks the document unsaved; saved there, the layout goes to any computer with the file.
 - **When the document's layout and the browser's differ,** the document's is used and the load message says it came *in place of the one this browser remembered*. The browser's is kept aside: **Layout → Use This Browser's Layout…** brings it back (and sends it to fmIDE's document).
 - **Saved only when changed:** switching to another app or tab saves the layout only if you changed something, so a Reset, or a model only opened, leaves nothing behind.
+- **A whole model's layout on a system template:** **Layout → Export Mapping** here, then in fmIDE's Templates window pick the system template and **📎 Attach Excel layout…** with that file. A model opened from the template with **Replace current model** takes the layout as its document's own, so it opens here as arranged. Added alongside another model, its rectangles get new ids and the layout is not carried.
 
 ---
 

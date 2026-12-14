@@ -3073,7 +3073,7 @@ function errorWords(code){
 // (docs/file-formats.md). To change one of these formats: raise its version here and add
 // SHARED_FILE_MIGRATIONS[kind][oldVersion], which upgrades a copy of an old payload by
 // exactly one version.
-const SHARED_FILE_VERSIONS = { 'system': 9, 'fmIDE-workspace': 16 };
+const SHARED_FILE_VERSIONS = { 'system': 9, 'fmIDE-workspace': 17 };
 // Before system v3 (module v2) a rectangle had one plug name, `plug: "Revenue"`; now it
 // has a list, `plugs: ["Revenue", …]`. Upgrades a list of nodes in place.
 function upgradeNodePlugs(nodes){
@@ -3176,7 +3176,10 @@ const SHARED_FILE_MIGRATIONS = {
     14: () => {},
     // v15 → v16: a document simplified for some inputs may carry what it was simplified from
     // and for (`simplified`, cleanDocumentSimplified; docs/simplify-brief.md); older ones have none.
-    15: () => {}
+    15: () => {},
+    // v16 → v17: its system templates may carry a whole Excel layout (`attachments.excel`, an
+    // fmIDE-excel-mapping file; templates v12); older ones have none.
+    16: () => {}
   },
   'system': {
     // v1 systems were accepted with fields the loader already defaults (periods, ids…);
@@ -13754,7 +13757,7 @@ const FMGRAPH_WHATS_NEW = [
 //                   (fmide-tutorials.js), fmgraph (fmgraph-help.js), fmgraphTutorials
 //                   (fmgraph-tutorials.js). ExcelExporter's are in its own file,
 //                   src/excel-exporter/help/excel-videos.js.
-// Test group 103 checks every id's form, that every topic, tutorial and episode named exists,
+// Test group 104 checks every id's form, that every topic, tutorial and episode named exists,
 // and that each link is one the user manual backs: one of the episode's lessons names the
 // topic or tutorial in its "In the app" line (or the link is in the test's short list of others).
 const COURSE_VIDEOS = {
@@ -13858,15 +13861,15 @@ const COURSE_VIDEOS = {
   G05: { title: 'Full screen, and board files', id: 'YFghFxNHhlg' },
   G06: { title: 'Trace, movers, and A against B', id: 'RDdU4lFx9_8' },
   G07: { title: 'Scenarios and Play', id: 'sL5tUp0doZY' },
-  G08: { title: 'Tornado and Spider', id: '' },
-  G09: { title: 'Goal seek', id: '' },
-  G10: { title: 'Boards on templates', id: '' },
-  G11: { title: 'fmGraph on a phone', id: '' },
-  H01: { title: 'Make a showcase viewer', id: '' },
-  H02: { title: 'Excel inside the viewer', id: '' },
-  H03: { title: 'Many viewers at once', id: '' },
-  H04: { title: 'The showcase gallery', id: '' },
-  H05: { title: 'Simplify a model for a lesson', id: '' },
+  G08: { title: 'Tornado and Spider', id: 'WS0fXhneJ3s' },
+  G09: { title: 'Goal seek', id: 'VdOID3LKh3k' },
+  G10: { title: 'Boards on templates', id: '_5pHpa8KVTY' },
+  G11: { title: 'fmGraph on a phone', id: 'knXblIaBM2E' },
+  H01: { title: 'Make a showcase viewer', id: 'iLgpWpGZ0BQ' },
+  H02: { title: 'Excel inside the viewer', id: '-qQj_u7SEs8' },
+  H03: { title: 'Many viewers at once', id: 'v3dT2CrM8FU' },
+  H04: { title: 'The showcase gallery', id: 'sQN-x3I1x2A' },
+  H05: { title: 'Simplify a model for a lesson', id: 'l2BuL7FLU94' },
 // video table: end
 };
 

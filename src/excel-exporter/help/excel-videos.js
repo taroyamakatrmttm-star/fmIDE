@@ -12,7 +12,7 @@
 //                         public (its links stay hidden till then). Written by
 //                         tools/video-links.js between the two "video table" lines.
 //   EXCEL_VIDEO_LINKS   — which episodes each Help topic (excel-help.js) links, most useful first.
-// Test group 103 checks them, as it checks fmIDE's (src/help/videos.js).
+// Test group 104 checks them, as it checks fmIDE's (src/help/videos.js).
 const EXCEL_COURSE_VIDEOS = {
 // video table: begin
   F01: { title: 'Your first workbook', id: 'clw7B9Qcgjw' },

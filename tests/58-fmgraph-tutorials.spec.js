@@ -248,7 +248,7 @@ test('with the model from fmIDE: nothing reaches the document while practising; 
   expect(await page.title()).toBe(title);
 });
 
-// The video links (step 10 H4c; the rest in group 103): fmGraph's Help links the course's
+// The video links (step 10 H4c; the rest in group 104): fmGraph's Help links the course's
 // section G — each tutorial's video in its row and on its first card, a topic's under its
 // summary, "▶ G01 Bars and sliders (opens YouTube)" opened in a new tab; only public episodes.
 test('the video links: tutorial rows, the first card and a topic, in a new tab, nothing asked of the network', async ({ page }) => {
