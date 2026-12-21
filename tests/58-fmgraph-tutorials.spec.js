@@ -22,9 +22,10 @@ async function openSample(page){
   await page.click('#btnSample');
   await expect(page.locator('.chart-widget')).toHaveCount(2);
 }
-// Starts a tutorial from the Help panel.
+// Starts a tutorial from the Help panel, opening it first when it is closed (the Help button
+// toggles it: pressed with the panel open, it closed it, and the video links test failed).
 async function startFromHelp(page, id){
-  await page.click('#btnHelp');
+  if(await page.locator('#helpPanel.open').count() === 0) await page.click('#btnHelp');
   const row = page.locator(`.help-tutorial[data-tutorial="${id}"]`);
   await expect(row).toBeVisible();
   await row.locator('.help-tutorial-start').click();
