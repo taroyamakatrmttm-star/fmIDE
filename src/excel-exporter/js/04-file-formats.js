@@ -19,14 +19,22 @@ const FILE_FORMATS = {
   // format may carry Excel's own number format code, `style.excelFormat`; v11: a Dashboard chart
   // may be fmGraph's Free chart, `kind: 'free'` with its `pieces` (phase F3); v12: readable
   // workbooks — `cfg.freezePanes` (on unless false), `cfg.negativesInBrackets`, and a row's own
-  // format may be layered over its role's look (`style.layer`).
-  'fmIDE-excel-mapping': { current: 12, label: 'ExcelExporter mapping file' },
+  // format may be layered over its role's look (`style.layer`); v13: `cfg.periodHeaders`, the
+  // columns headed by the model's period names ('model') or counted from the start label ('count').
+  'fmIDE-excel-mapping': { current: 13, label: 'ExcelExporter mapping file' },
   // The person's own Excel style (step 11a): how every cell looks, by role; v2: `shade`, where a
   // value row's look goes ('values' or 'row').
   'fmIDE-excel-style':   { current: 2, label: 'ExcelExporter Excel style file' },
   // The layouts remembered per module (step 11b); v2: a module's block instances' layout, `instance` (step 11d).
   'fmIDE-excel-module-layouts': { current: 2, label: 'ExcelExporter module layouts file' }
 };
+// `cfg.periodHeaders` for a layout saved before mapping file 13: the model's names when its
+// start label is still the untouched default (2027, Annual), else counting as it did.
+function periodHeadersFor(cfg){
+  const start = typeof cfg.startLabel === 'string' ? cfg.startLabel.trim() : (cfg.startLabel === undefined ? '2027' : '');
+  const freq = cfg.frequency === undefined ? 'annual' : cfg.frequency;
+  return start === '2027' && freq === 'annual' ? 'model' : 'count';
+}
 // Kinds that are fmIDE files but not something ExcelExporter reads — say where they belong.
 const OTHER_FMIDE_KINDS = {
   'module': 'an fmIDE module (one canvas). ExcelExporter needs the whole model: in fmIDE use File → Save System or Export Workspace',
@@ -76,7 +84,15 @@ const FILE_MIGRATIONS = Object.assign({}, SHARED_FILE_MIGRATIONS, {
     // (`cfg.negativesInBrackets`, off when left out) and layered row formats (`style.layer`); a
     // v11 file has none of the last two, so it reads as it is — its row formats still replace
     // the role's look, as they did.
-    11: (d) => { d.version = 12; return d; } },
+    11: (d) => { d.version = 12; return d; },
+    // v13: `cfg.periodHeaders`. A v12 layout still on the untouched start label (2027, Annual)
+    // takes the model's period names; one whose start label or frequency was changed keeps
+    // counting, so its workbook doesn't change (the owner's choice, "Switch all", 22 December 2026).
+    12: (d) => {
+      if(d.cfg && typeof d.cfg === 'object' && !Array.isArray(d.cfg) && d.cfg.periodHeaders !== 'model' && d.cfg.periodHeaders !== 'count')
+        d.cfg.periodHeaders = periodHeadersFor(d.cfg);
+      d.version = 13; return d;
+    } },
   // v2: `shade`. A v1 style shaded whole rows, so it keeps doing so.
   'fmIDE-excel-style': { 1: (d) => { d.shade = 'row'; d.version = 2; return d; } },
   'fmIDE-excel-module-layouts': { 1: (d) => { d.version = 2; return d; } }
@@ -225,6 +241,9 @@ function reconcileMapping(){
   // Mapping file 12: frozen panes on unless turned off; negatives in brackets off unless on.
   if(typeof mapping.cfg.freezePanes !== 'boolean') mapping.cfg.freezePanes = true;
   if(typeof mapping.cfg.negativesInBrackets !== 'boolean') mapping.cfg.negativesInBrackets = false;
+  // Mapping file 13: a layout without `periodHeaders` (kept in this browser before it) is read as
+  // the 12 → 13 step reads a file.
+  if(mapping.cfg.periodHeaders !== 'model' && mapping.cfg.periodHeaders !== 'count') mapping.cfg.periodHeaders = periodHeadersFor(mapping.cfg);
   const existingIds = new Set(mapping.rows.map(r => r.id));
   // Every canvas has a tab of its own, as a new layout gives it (buildDefaultMapping): a
   // canvas added in fmIDE after this layout was saved gets one now, at the end, named after

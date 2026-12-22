@@ -105,7 +105,7 @@ test.describe('mapping files', () => {
     const [download] = await Promise.all([page.waitForEvent('download'), X.menuCommand(page, 'btnExportMapping')]);
     const exported = JSON.parse(fs.readFileSync(await download.path(), 'utf8'));
     expect(exported.kind).toBe('fmIDE-excel-mapping');
-    expect(exported.version).toBe(12); // v2: a row may carry its own format and indent; v3: cfg.sensitivity; v4: cfg.graph; v5: cfg.sensitivities; v6: origin and show; v7: cfg.graph.sliders; v8: cfg.graph.charts; v9: a lines chart; v10: a row's style.excelFormat; v11: a Free chart
+    expect(exported.version).toBe(13); // v12: readable workbooks; v13: cfg.periodHeaders; v2: a row may carry its own format and indent; v3: cfg.sensitivity; v4: cfg.graph; v5: cfg.sensitivities; v6: origin and show; v7: cfg.graph.sliders; v8: cfg.graph.charts; v9: a lines chart; v10: a row's style.excelFormat; v11: a Free chart
     expect(exported.cfg.sensitivities).toEqual([{ name: 'Sensitivity', enabled: false, outputs: [], period: 0, steps: 5, charts: 'tabs', variables: [] }]);
     // The first analysis, also as version 4's one cfg.sensitivity, for an older ExcelExporter.
     expect(exported.cfg.sensitivity).toEqual({ enabled: false, outputs: [], period: 0, steps: 5, charts: 'tabs', variables: [] });
@@ -132,7 +132,7 @@ test.describe('mapping files', () => {
       await expect(page.locator('#cfgSensEnabled')).not.toBeChecked();
       const [download] = await Promise.all([page.waitForEvent('download'), X.menuCommand(page, 'btnExportMapping')]);
       const exported = JSON.parse(fs.readFileSync(await download.path(), 'utf8'));
-      expect(exported.version).toBe(12);
+      expect(exported.version).toBe(13);
       expect(exported.cfg.graph).toEqual({ from: [], board: '', scenarios: [], sliders: [], charts: [] }); // sliders: version 7 (step 19 B4); charts: version 8 (B5)
       expect(exported.cfg.sensitivities).toEqual([{ name: 'Sensitivity', enabled: false, outputs: [], period: 0, steps: 5, charts: 'tabs', variables: [] }]);
     });
@@ -151,7 +151,7 @@ test.describe('mapping files', () => {
     await expect(page.locator('#sensOutputs .sens-name')).toHaveText(['1. Revenue — Revenue Model']);
     const [download] = await Promise.all([page.waitForEvent('download'), X.menuCommand(page, 'btnExportMapping')]);
     const exported = JSON.parse(fs.readFileSync(await download.path(), 'utf8'));
-    expect(exported.version).toBe(12);
+    expect(exported.version).toBe(13);
     const one = { enabled: true, outputs: ['c1|n22'], period: 0, steps: 3, charts: 'sheet', variables: [] };
     expect(exported.cfg.sensitivities).toEqual([Object.assign({ name: 'Sensitivity' }, one)]);
     expect(exported.cfg.sensitivity).toEqual(one);
@@ -168,7 +168,7 @@ test.describe('mapping files', () => {
     await expect(page.locator('#cfgSensSteps')).toHaveValue('3');
     const [download] = await Promise.all([page.waitForEvent('download'), X.menuCommand(page, 'btnExportMapping')]);
     const exported = JSON.parse(fs.readFileSync(await download.path(), 'utf8'));
-    expect(exported.version).toBe(12);
+    expect(exported.version).toBe(13);
     expect(exported.cfg.sensitivities).toEqual([{ name: 'Sensitivity', enabled: true, outputs: ['c1|n22'], period: 0, steps: 3, charts: 'sheet', variables: [] }]);
   });
 
@@ -181,7 +181,7 @@ test.describe('mapping files', () => {
     await expect(page.locator('#sensAnalyses .sens-state')).toHaveText(['fmGraph']);
     const [download] = await Promise.all([page.waitForEvent('download'), X.menuCommand(page, 'btnExportMapping')]);
     const exported = JSON.parse(fs.readFileSync(await download.path(), 'utf8'));
-    expect(exported.version).toBe(12);
+    expect(exported.version).toBe(13);
     expect(exported.cfg.sensitivities[0].origin).toBe('fmGraph');
     expect(exported.cfg.sensitivities[0].variables).toEqual([{ row: 'c1|n19', by: 'percent', low: -10, high: 10, show: false }]);
     expect(exported.cfg.graph.sliders).toEqual([]);
@@ -194,7 +194,7 @@ test.describe('mapping files', () => {
     await expect(genStatus(page)).toHaveText('Mapping imported.');
     const [download] = await Promise.all([page.waitForEvent('download'), X.menuCommand(page, 'btnExportMapping')]);
     const exported = JSON.parse(fs.readFileSync(await download.path(), 'utf8'));
-    expect(exported.version).toBe(12);
+    expect(exported.version).toBe(13);
     expect(exported.cfg.graph.sliders).toEqual([{ row: 'c1|n19', name: 'Unit Price', mode: 'set', periods: { mode: 'all' }, min: 5, max: 15, step: 0.5 }]);
     expect(exported.cfg.graph.charts).toEqual([]);
   });
@@ -206,7 +206,7 @@ test.describe('mapping files', () => {
     await expect(genStatus(page)).toHaveText('Mapping imported.');
     const [download] = await Promise.all([page.waitForEvent('download'), X.menuCommand(page, 'btnExportMapping')]);
     const exported = JSON.parse(fs.readFileSync(await download.path(), 'utf8'));
-    expect(exported.version).toBe(12);
+    expect(exported.version).toBe(13);
     expect(exported.cfg.graph.charts).toEqual([{ kind: 'columns', title: 'Revenue and cash', wide: true, scale: null, periods: { mode: 'all' }, groups: [''],
       parts: [{ row: 'c1|n22', name: 'Revenue', colour: '#2563eb', group: 0 }, { row: 'c1|n27', name: 'Cash', group: 0 }] }]);
   });
@@ -218,7 +218,7 @@ test.describe('mapping files', () => {
     await expect(genStatus(page)).toHaveText('Mapping imported.');
     const [download] = await Promise.all([page.waitForEvent('download'), X.menuCommand(page, 'btnExportMapping')]);
     const exported = JSON.parse(fs.readFileSync(await download.path(), 'utf8'));
-    expect(exported.version).toBe(12);
+    expect(exported.version).toBe(13);
     expect(exported.cfg.graph.charts.map(c => c.kind)).toEqual(['columns', 'lines']);
     const revenue = exported.rows.find(r => r.id === 'c1|n22');
     expect(revenue.style.numberFormat).toEqual({ kind: 'number', decimals: 1 });
@@ -242,7 +242,7 @@ test.describe('mapping files', () => {
     await expect(genStatus(page)).toHaveText('Mapping imported.');
     const [download] = await Promise.all([page.waitForEvent('download'), X.menuCommand(page, 'btnExportMapping')]);
     const exported = JSON.parse(fs.readFileSync(await download.path(), 'utf8'));
-    expect(exported.version).toBe(12);
+    expect(exported.version).toBe(13);
     const style = (id) => exported.rows.find(r => r.id === id).style;
     expect(style('c1|n22').excelFormat).toBe(code);
     ['c1|n19', 'c1|n20', 'c1|n27'].forEach(id => {
@@ -266,7 +266,7 @@ test.describe('mapping files', () => {
     await expect(genStatus(page)).toHaveText('Mapping imported.');
     const [download] = await Promise.all([page.waitForEvent('download'), X.menuCommand(page, 'btnExportMapping')]);
     const exported = JSON.parse(fs.readFileSync(await download.path(), 'utf8'));
-    expect(exported.version).toBe(12);
+    expect(exported.version).toBe(13);
     expect(exported.cfg.graph.charts.map(c => c.kind)).toEqual(['columns', 'lines']);
     expect(exported.rows.find(r => r.id === 'c1|n22').style.excelFormat).toBe('#,##0.0;(#,##0.0);"–"');
   });
@@ -290,23 +290,44 @@ test.describe('mapping files', () => {
     await expect(genStatus(page)).toHaveText('Mapping imported.');
     const [download] = await Promise.all([page.waitForEvent('download'), X.menuCommand(page, 'btnExportMapping')]);
     const exported = JSON.parse(fs.readFileSync(await download.path(), 'utf8'));
-    expect(exported.version).toBe(12);
+    expect(exported.version).toBe(13);
     expect(exported.cfg).toMatchObject({ freezePanes: true, negativesInBrackets: false });
     expect(exported.rows.find(r => r.id === 'c1|n19').style).toEqual({ fill: null, font: { color: '#1e293b', weight: '700' }, border: { style: 'none' } });
   });
 
-  // map-newer-v13: version 12 is now current (map-newer-v12 is no longer newer, since readable
-  // workbooks, 13 December 2026; changed on purpose).
-  test('map-newer-v13 asks first', async ({ page }) => {
-    await renameFirstTab(page, 'Before Import');
+  test('map-newer-v13, now the current version, imports without asking', async ({ page }) => {
     await importMapping(page, file('map-newer-v13'));
+    await expect(genStatus(page)).toHaveText('Mapping imported.');
+    await expect(page.locator('#confirmModal')).toBeHidden();
+  });
+
+  // map-v12: a version 12 file (before the column headings choice, 22 December 2026). Still on the
+  // untouched start label (2027, Annual), it takes the model's period names ("Switch all", the
+  // owner's choice); map-v12-own-start, whose start label was changed, keeps counting.
+  test('map-v12 on the untouched start label takes the model\'s period names; one with its own start label keeps counting', async ({ page }) => {
+    for(const [name, want] of [['map-v12', 'model'], ['map-v12-own-start', 'count']]){
+      await importMapping(page, file(name));
+      await expect(genStatus(page)).toHaveText('Mapping imported.');
+      const [download] = await Promise.all([page.waitForEvent('download'), X.menuCommand(page, 'btnExportMapping')]);
+      const exported = JSON.parse(fs.readFileSync(await download.path(), 'utf8'));
+      expect(exported.version, name).toBe(13);
+      expect(exported.cfg.periodHeaders, name).toBe(want);
+      expect(exported.cfg.startLabel, name).toBe(name === 'map-v12' ? '2027' : 'FY2030');
+    }
+  });
+
+  // map-newer-v14: version 13 is now current (map-newer-v13 is no longer newer, since the column
+  // headings choice, 22 December 2026; changed on purpose).
+  test('map-newer-v14 asks first', async ({ page }) => {
+    await renameFirstTab(page, 'Before Import');
+    await importMapping(page, file('map-newer-v14'));
     await expect(page.locator('#confirmModal')).toBeVisible();
-    await expect(page.locator('#confirmMessage')).toContainText('format version 13');
+    await expect(page.locator('#confirmMessage')).toContainText('format version 14');
     await page.click('#confirmCancel');
     await expect(genStatus(page)).toHaveText('Mapping not imported.');
     expect(await tabNames(page)).toEqual(['Before Import']);
 
-    await importMapping(page, file('map-newer-v13'));
+    await importMapping(page, file('map-newer-v14'));
     await page.click('#confirmOk');
     await expect(genStatus(page)).toHaveText('Mapping imported.');
     expect(await tabNames(page)).toEqual(['Revenue Model']);

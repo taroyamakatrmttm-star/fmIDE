@@ -81,10 +81,11 @@ const EXCEL_HELP_TOPICS = [
       { see: ['remembered'] },
     ] },
   { id: 'periods-output', group: 'layout', title: 'Period columns and the file name',
-    keywords: 'period columns header label year quarter month frequency file name number format freeze panes frozen brackets negatives label column width',
+    keywords: 'period columns column headings period names header label year quarter month frequency file name number format freeze panes frozen brackets negatives label column width',
     summary: 'How the period columns are labelled, the fallback number format, frozen panes, brackets and the file name.',
     body: [
-      { p: 'Each period of fmIDE\'s timeline becomes a column. ⚙ Settings → Workbook only decides how the columns are labelled: the first label (for example 2027) and the frequency (annual, quarterly or monthly).' },
+      { p: 'Each period of fmIDE\'s timeline becomes a column. ⚙ Settings → Workbook → Column headings decides what heads them: The model\'s period names (the names you gave the periods in fmIDE, such as 2026, 2027…) or Count from the start label (the first label, for example 2027, and the frequency: annual, quarterly or monthly).' },
+      { p: 'A model whose periods are still fmIDE\'s own Period 1, Period 2… counts from the start label either way. While the model\'s names head the columns, Start label and Frequency are greyed out.' },
       { p: 'The fallback number format is used for cells whose rectangle has no number format of its own.' },
       { p: 'The output file name is the name of the downloaded workbook.' },
       { p: 'Freeze headings and labels (on unless you turn it off) keeps each tab\'s title, column headings and Period # rows, and its label columns, in view while you scroll, as Excel\'s View → Freeze Panes does.' },

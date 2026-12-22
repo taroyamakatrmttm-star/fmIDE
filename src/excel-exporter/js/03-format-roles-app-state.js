@@ -486,7 +486,7 @@ function buildDefaultMapping(m){
   return {
     tabs, rows,
     customRows: [],
-    cfg: { startLabel: '2027', frequency: 'annual', fallbackFormat: '#,##0', fileName: 'fmIDE-export', sectionsEnabled: false, freezePanes: true, negativesInBrackets: false }
+    cfg: { periodHeaders: 'model', startLabel: '2027', frequency: 'annual', fallbackFormat: '#,##0', fileName: 'fmIDE-export', sectionsEnabled: false, freezePanes: true, negativesInBrackets: false }
   };
 }
 

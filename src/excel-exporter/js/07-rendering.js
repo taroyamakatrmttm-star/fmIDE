@@ -5,8 +5,10 @@ function renderAll(){
   $('afterLoad').classList.remove('hidden');
   syncPageState();
   $('periodCountLabel').textContent = model.periods.length;
+  $('cfgPeriodHeaders').value = mapping.cfg.periodHeaders === 'count' ? 'count' : 'model';
   $('cfgStartLabel').value = mapping.cfg.startLabel;
   $('cfgFrequency').value = mapping.cfg.frequency;
+  syncPeriodHeaderFields();
   $('cfgFallbackFormat').value = mapping.cfg.fallbackFormat;
   $('cfgFileName').value = mapping.cfg.fileName;
   $('cfgFreezePanes').checked = mapping.cfg.freezePanes !== false;

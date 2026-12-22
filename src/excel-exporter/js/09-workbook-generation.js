@@ -1,7 +1,11 @@
 // ============================================================
 // Workbook generation
 // ============================================================
+// Each period column's heading. The model's own period names (`cfg.periodHeaders` 'model',
+// mapping file 13), else a count from Settings' start label and frequency.
 function periodLabels(){
+  const own = modelPeriodNames();
+  if(own) return own;
   const n = model.periods.length;
   const labels = [];
   const start = mapping.cfg.startLabel.trim();
@@ -17,6 +21,26 @@ function periodLabels(){
     }
   }
   return labels;
+}
+
+// The model's period names as headings, or null to count from the start label: when the
+// layout counts (`cfg.periodHeaders` 'count'), or when the names are still fmIDE's own
+// "Period 1", "Period 2"… (a model nobody named keeps the headings it always had). A name is
+// file text: a string or a number only, spaces folded, cut to PERIOD_HEADER_MAX; an empty one
+// is "Period n". The workbook writer escapes it.
+const PERIOD_HEADER_MAX = 60;
+function modelPeriodNames(){
+  if(!mapping || !mapping.cfg || mapping.cfg.periodHeaders !== 'model' || !model) return null;
+  const names = model.periods.map(p => (typeof p === 'string' || (typeof p === 'number' && isFinite(p)) ? String(p) : '')
+    .replace(/\s+/g, ' ').trim().slice(0, PERIOD_HEADER_MAX));
+  if(names.every((s, i) => s === '' || s === 'Period ' + (i + 1))) return null;
+  return names.map((s, i) => s || 'Period ' + (i + 1));
+}
+// Settings: Start label and Frequency are off while the model's names are the headings.
+function syncPeriodHeaderFields(){
+  const own = !!modelPeriodNames();
+  $('cfgStartLabel').disabled = own;
+  $('cfgFrequency').disabled = own;
 }
 
 function buildCtx(){

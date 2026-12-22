@@ -58,7 +58,7 @@ test('frozen panes: on by default on every model tab, off from Settings, kept in
   parts = await X.unzip(bytes);
   for(const n of sheets) expect(parts[n], n).not.toContain('<pane');
   const m = await exportMapping(page);
-  expect(m.version).toBe(12);
+  expect(m.version).toBe(13); // 13 since the column headings choice (22 December 2026)
   expect(m.cfg.freezePanes).toBe(false);
 });
 

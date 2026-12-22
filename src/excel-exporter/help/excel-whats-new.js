@@ -11,6 +11,20 @@
 // ExcelExporter has no command list, so texts name buttons in words. Test group 43 checks it.
 // **A change people will notice adds its entry here in the same pull request.**
 const EXCEL_WHATS_NEW = [
+  { id: 'period-names', date: '2026-12-22', title: 'Your period names head the columns',
+    summary: 'The workbook\'s period columns now carry the names you gave the periods in fmIDE, such as 2026, 2027…, instead of a count from 2027.',
+    what: [
+      'A model whose periods are named 2026, 2027, 2028, 2029 in fmIDE now gets columns headed 2026–2029 on every tab: the model\'s tabs, the Inputs tab, the Sensitivity tabs and the Dashboard\'s charts. Before, they were counted from the start label, 2027–2030.',
+      '⚙ Settings → Workbook → Column headings chooses: The model\'s period names, or Count from the start label, as before.',
+      'A model whose periods are still Period 1, Period 2… keeps counting from the start label, so its workbook looks as it did. A layout where you typed your own start label or chose another frequency keeps counting too.',
+      'A workbook you import with File → Import Excel model… keeps its own headings (FY24, FY25…) when you generate it again.',
+    ],
+    why: 'fmGraph and the showcase viewer already show your period names: now the workbook says the same years as the model.',
+    how: [
+      'Name your periods in fmIDE, open ExcelExporter and press ⬇ Generate .xlsx.',
+      'To count from a label instead, open ⚙ Settings → Workbook and choose Count from the start label.',
+    ],
+    see: ['periods-output'] },
   { id: 'video-links', date: '2026-12-13', title: 'Watch the video: the course, linked from Help',
     summary: 'Help topics now link the short videos of the course\'s ExcelExporter section on YouTube that teach them.',
     what: [

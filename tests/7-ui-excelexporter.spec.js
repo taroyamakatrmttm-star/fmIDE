@@ -79,8 +79,85 @@ test('a new layout: sections off, formula order within groups, Periods on the In
   for(const group of ['BS', 'Corkscrew']){
     const [header] = X.findRow(ws, group);
     expect(header, `the "${group}" group header`).toBeTruthy();
-    expect(X.text(ws, p1 + header), `${group} header, period 1`).toBe('2027');
+    // The model's own period names, P1… (since the column headings choice, 22 December 2026;
+    // 2027 before — changed on purpose).
+    expect(X.text(ws, p1 + header), `${group} header, period 1`).toBe('P1');
   }
+});
+
+// ---------- Column headings: the model's period names ----------
+// A model whose periods are named 2026–2029 in fmIDE: its columns are headed 2026–2029 (they
+// were 2027–2030, counted from the start label, before the column headings choice).
+async function loadWithPeriods(page, testInfo, periods, name){
+  const fs = require('fs');
+  const m = JSON.parse(fs.readFileSync(MODEL, 'utf8'));
+  const sys = m.system || m;
+  sys.periods = periods;
+  const file = testInfo.outputPath(name + '.json');
+  fs.writeFileSync(file, JSON.stringify(m));
+  await X.loadModelFile(page, file);
+  await expect(page.locator('#loadStatus .status.ok')).toBeVisible();
+}
+// Every period heading (row 2) on every tab with periods, by tab.
+function headings(wb){
+  const out = {};
+  for(const name of wb.SheetNames){
+    const ws = wb.Sheets[name];
+    if(X.text(ws, 'A3') !== 'Period #') continue;
+    const p1 = X.periodOneCol(ws), row = [];
+    for(let c = p1; ws[X.numToCol(c) + 3]; c++) row.push(X.text(ws, X.numToCol(c) + 2));
+    out[name] = row;
+  }
+  return out;
+}
+
+test('column headings: the model\'s period names on every tab, Start label and Frequency off; Count from the start label as before', async ({ page }, testInfo) => {
+  await X.openExporter(page);
+  await loadWithPeriods(page, testInfo, ['2026', '2027', '2028', '2029'], 'named-2026');
+  await X.setInputsTab(page, true);
+  let { wb } = await X.generate(page);
+  let all = headings(wb);
+  expect(Object.keys(all)).toContain('Inputs');
+  for(const [tab, row] of Object.entries(all)) expect(row, tab).toEqual(['2026', '2027', '2028', '2029']);
+  // The Inputs tab's group headers too.
+  const ws = wb.Sheets['Inputs'], p1 = X.numToCol(X.periodOneCol(ws));
+  expect(X.text(ws, p1 + X.findRow(ws, 'BS')[0])).toBe('2026');
+
+  await X.openSettings(page);
+  await expect(page.locator('#cfgPeriodHeaders')).toHaveValue('model');
+  await expect(page.locator('#cfgStartLabel')).toBeDisabled();
+  await expect(page.locator('#cfgFrequency')).toBeDisabled();
+  await page.selectOption('#cfgPeriodHeaders', 'count');
+  await expect(page.locator('#cfgStartLabel')).toBeEnabled();
+  await expect(page.locator('#cfgFrequency')).toBeEnabled();
+  await X.closeSettings(page);
+  ({ wb } = await X.generate(page));
+  for(const [tab, row] of Object.entries(headings(wb))) expect(row, tab).toEqual(['2027', '2028', '2029', '2030']);
+
+  // Kept with the layout.
+  const [download] = await Promise.all([page.waitForEvent('download'), X.menuCommand(page, 'btnExportMapping')]);
+  const map = JSON.parse(require('fs').readFileSync(await download.path(), 'utf8'));
+  expect(map.cfg.periodHeaders).toBe('count');
+});
+
+test('column headings: a model still on fmIDE\'s "Period 1, Period 2…" keeps counting from the start label; a name from a file is written as text', async ({ page }, testInfo) => {
+  await X.openExporter(page);
+  await loadWithPeriods(page, testInfo, ['Period 1', 'Period 2', 'Period 3'], 'default-names');
+  let { wb } = await X.generate(page);
+  for(const [tab, row] of Object.entries(headings(wb))) expect(row, tab).toEqual(['2027', '2028', '2029']);
+  await X.openSettings(page);
+  await expect(page.locator('#cfgPeriodHeaders')).toHaveValue('model');
+  await expect(page.locator('#cfgStartLabel')).toBeEnabled();
+  await X.closeSettings(page);
+
+  // Names from a file: markup kept as plain text, spaces folded, an empty name "Period n",
+  // anything but text or a number read as empty, a long name cut to 60 characters.
+  await loadWithPeriods(page, testInfo, ['<b>FY25</b>', '  FY   26 ', '', { x: 1 }, 'Y'.repeat(80)], 'odd-names');
+  let bytes;
+  ({ wb, bytes } = await X.generate(page));
+  for(const [tab, row] of Object.entries(headings(wb))) expect(row, tab).toEqual(['<b>FY25</b>', 'FY 26', 'Period 3', 'Period 4', 'Y'.repeat(60)]);
+  const parts = await X.unzip(bytes);
+  expect(Object.values(parts).some(t => typeof t === 'string' && t.includes('<b>FY25'))).toBe(false); // escaped in the XML
 });
 
 test('a new layout starts sorted in calculation order, formula order within groups; a saved one keeps its order', async ({ page }) => {

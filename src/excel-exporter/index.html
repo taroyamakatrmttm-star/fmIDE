@@ -251,6 +251,12 @@
       <h2>Workbook</h2>
       <p class="muted-line">This model's workbook: <span id="periodCountLabel">0</span> period columns, from fmIDE's timeline.</p>
       <div class="field-grid">
+        <label class="field" title="Each period column's heading: the period names you gave the model in fmIDE, or a count from the start label. A model whose periods are still Period 1, Period 2… counts from the start label."><span>Column headings</span>
+          <select id="cfgPeriodHeaders">
+            <option value="model">The model's period names</option>
+            <option value="count">Count from the start label</option>
+          </select>
+        </label>
         <label class="field" title="The first period column's label, e.g. 2027"><span>Start label</span><input type="text" id="cfgStartLabel" value="2027"></label>
         <label class="field"><span>Frequency</span>
           <select id="cfgFrequency">
