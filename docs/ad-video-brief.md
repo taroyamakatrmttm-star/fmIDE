@@ -19,11 +19,11 @@ The owner's request of 29 November 2026, outside the build order: "a one-minute 
 |---|---|---|---|
 | 0–5 s | hook | card: formulas scattered, falling away | Financial models shouldn't be a maze of cell references. |
 | 5–17 s | build | fmIDE: the pointer places Price, Volume, Unit cost, Revenue, Costs, Profit and three operators, draws the arrows; the years step 2027 → 2030 | Draw the logic: values, operators, arrows. / Every year works out as you build. |
-| 17–20 s | open-excel | fmIDE: File → Open ExcelExporter | One click to Excel. |
-| 20–23 s | exporter | ExcelExporter with the model, ⬇ Generate .xlsx | One click to Excel. |
-| 23–28 s | sheet | card: the workbook's grid, E9's `=E7-E8` typed into the formula bar | Real formulas, not pasted numbers. |
-| 28–29.5 s | open-graph | fmIDE: File → Open fmGraph | Drag an input. See everything it moves. |
-| 29.5–40 s | graph | fmGraph (Choose for me's board): Price dragged to 16, Unit cost to 5; the bars move | (the same) |
+| 17–20.5 s | open-excel | fmIDE: File → Open ExcelExporter | One click to Excel. |
+| 20.5–23.5 s | exporter | ExcelExporter with the model, ⬇ Generate .xlsx | One click to Excel. |
+| 23.5–28.5 s | sheet | card: the workbook's grid, E9's `=E7-E8` typed into the formula bar | Real formulas, not pasted numbers. |
+| 28.5–30 s | open-graph | fmIDE: File → Open fmGraph | Drag an input. See everything it moves. |
+| 30–40 s | graph | fmGraph (Choose for me's board): Price dragged to 16, Unit cost to 5; the bars move | (the same) |
 | 40–50 s | viewer | the showcase viewer on a phone held sideways: Volume +30 %, then Logic | Share it read-only, even on a phone. |
 | 50–55 s | trust | card | One file. Works offline. Nothing uploaded. Nothing to install. |
 | 55–60 s | close | card | fmIDE · Draw the logic. Get the workbook. · fmide.pages.dev · Opens in any browser |

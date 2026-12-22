@@ -13,6 +13,11 @@ const { spawnSync } = require('child_process');
 const { test, expect } = require('@playwright/test');
 const B = require('../tools/ad-storyboard.js');
 
+// No trace in this file (the suite's is retain-on-failure; Playwright sets it per file, not per
+// group): recording one slows every pointer move the recorder makes, and the film's segments are
+// timed — "build" took 13.2–14.7 s of its 12 s with a trace, 11.0 s without (22 December 2026).
+// npm run record-ad never records one.
+test.use({ trace: 'off' });
 const total = B.SEGMENTS.reduce((a, s) => a + s.seconds, 0);
 
 test.describe('the storyboard', () => {
