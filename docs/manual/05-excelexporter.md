@@ -10,7 +10,7 @@ The numbers and formulas in this part were checked against the apps on `main` at
 
 | Lesson | What you learn | Came in |
 |---|---|---|
-| [5.1 Your first workbook](#first-workbook) | File → Open ExcelExporter, ⬇ Generate .xlsx, ↻ From fmIDE, ← Back to fmIDE | foundations, [#55](https://github.com/taroyamakatrmttm-star/fmIDE/pull/55), [#96](https://github.com/taroyamakatrmttm-star/fmIDE/pull/96), branch `claude/period-headings` |
+| [5.1 Your first workbook](#first-workbook) | File → Open ExcelExporter, ⬇ Generate .xlsx, ↻ From fmIDE, ← Back to fmIDE | foundations, [#55](https://github.com/taroyamakatrmttm-star/fmIDE/pull/55), [#96](https://github.com/taroyamakatrmttm-star/fmIDE/pull/96), [#202](https://github.com/taroyamakatrmttm-star/fmIDE/pull/202) |
 | [5.2 Finding your way in ExcelExporter](#exporter-tour) | The File and Layout menus, ⚙ Settings, Help | step 14 ([#81](https://github.com/taroyamakatrmttm-star/fmIDE/pull/81)) |
 | [5.3 Tabs, rows and the Tree View](#tabs-rows) | Moving rows and tabs, label rows, a row's own format, Collapse all | [#44](https://github.com/taroyamakatrmttm-star/fmIDE/pull/44), [#46](https://github.com/taroyamakatrmttm-star/fmIDE/pull/46), [#49](https://github.com/taroyamakatrmttm-star/fmIDE/pull/49), [#98](https://github.com/taroyamakatrmttm-star/fmIDE/pull/98), [#124](https://github.com/taroyamakatrmttm-star/fmIDE/pull/124), [#192](https://github.com/taroyamakatrmttm-star/fmIDE/pull/192) |
 | [5.4 Where the workbook differs from fmIDE](#differences) | The yellow list before you download | step 7 C ([#25](https://github.com/taroyamakatrmttm-star/fmIDE/pull/25)) |
@@ -33,7 +33,7 @@ The numbers and formulas in this part were checked against the apps on `main` at
 > **You need:** fmIDE and ExcelExporter. The example model: on *Canvas 1*, over 3 periods, Price `10` × Quantity `30` = Revenue, and Revenue − Costs (`200`) = Profit.
 > **Time:** about 5 minutes.
 > **In the app:** ExcelExporter Help → *What ExcelExporter does* (`what-is-excelexporter`), *Loading a model* (`load-model`), *Period columns and the file name* (`periods-output`) · fmIDE tutorial *From fmIDE to Excel* (`to-excel`)
-> **Came in:** the first version; ← Back to fmIDE [#55](https://github.com/taroyamakatrmttm-star/fmIDE/pull/55); the model arriving from fmIDE [#96](https://github.com/taroyamakatrmttm-star/fmIDE/pull/96); the model's period names as the column headings, branch `claude/period-headings`
+> **Came in:** the first version; ← Back to fmIDE [#55](https://github.com/taroyamakatrmttm-star/fmIDE/pull/55); the model arriving from fmIDE [#96](https://github.com/taroyamakatrmttm-star/fmIDE/pull/96); the model's period names as the column headings [#202](https://github.com/taroyamakatrmttm-star/fmIDE/pull/202)
 
 ### Steps
 
