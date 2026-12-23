@@ -2,6 +2,13 @@
 
 Notable changes before this repository existed (recorded from the development history). From here on, Git keeps the detail.
 
+## The model's period names head the workbook's columns
+
+- ExcelExporter heads each period column with the period names given in fmIDE (a model named 2026–2029 gets 2026–2029, where it got 2027–2030, counted from the start label), on every tab: the model's tabs, the Inputs tab, the Sensitivity tabs, the Dashboard's charts and the showcase viewer's workbook. A workbook brought in with Import Excel model… keeps its own headings when generated again.
+- ⚙ Settings → Workbook → Column headings: The model's period names (the default) or Count from the start label (as before). A model still on fmIDE's Period 1, Period 2… keeps counting.
+- Layout file (`fmIDE-excel-mapping`) version 13, `cfg.periodHeaders`: the 12 → 13 step gives the model's names to a layout still on the untouched start label (2027, Annual) and keeps counting for one with its own (the owner's choice, "Switch all").
+- Workbooks change: models whose periods are named (P1, Y1…) now show those names in row 2 (14 test snapshots updated on purpose).
+
 ## Help links the video course (step 10, H4c)
 - Help topics link the episodes of the fmIDE video course on YouTube that teach them: "Watch the video" under a topic's summary, a link per episode ("▶ A07 Your first model (opens YouTube)"), opened in a new tab. In fmIDE, ExcelExporter (its own links, in its own file) and fmGraph, and on the site's help pages; a tutorial links its video in its row in Help and on its first card. The showcase viewer has none.
 - Only 11-character YouTube ids are kept (`src/help/videos.js`, `src/excel-exporter/help/excel-videos.js`); `node tools/video-links.js LOG` fills them in from the upload log, public episodes only. The apps never load anything from YouTube.

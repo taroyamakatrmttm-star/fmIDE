@@ -1404,6 +1404,13 @@ The fmIDE video course linked from Help: `src/help/videos.js` (`COURSE_VIDEOS`, 
 - **ExcelExporter** (*Importing an Excel model*): its public episodes, the same form; nothing asked of the network. **fmGraph**'s links are checked in group 58 (every tutorial row, *What fmGraph is*, the first card of *Sliders and bars*), so this group never opens fmGraph. The showcase viewer's source takes in no course data and gives its panel no videos.
 - **The site**: a topic, a tutorial and an ExcelExporter page list their public videos as links; a hostile title is escaped, an id that is not one gives no link, no table gives no section.
 
+### Column headings: the model's period names (in groups 7, 6, 8, 80; branch `claude/period-headings`)
+ExcelExporter heads each period column with the model's own period names (`cfg.periodHeaders`, layout file 13):
+- **Group 7**: a model named 2026–2029 gets 2026–2029 in row 2 of every tab with periods and on the Inputs tab's group headers (2027–2030 before: fails without the change); `#cfgPeriodHeaders` is The model's period names, Start label and Frequency greyed out; Count from the start label gives 2027–2030 again and is kept in the layout. A model still on Period 1, Period 2… counts from the start label (Start label not greyed); names from a file are written as text — markup escaped in the XML, spaces folded, an empty or non-text name `Period n`, cut to 60 characters.
+- **Group 6**: export writes version 13; `map-v12.json` (start label 2027, Annual) upgrades to `periodHeaders: "model"`, `map-v12-own-start.json` (start label FY2030) to `"count"`; `map-newer-v13.json` now opens without asking; `map-newer-v14.json` asks first.
+- **Group 80**: a workbook imported (`03-two-sheets.xlsx`, headed 2026–2030) and generated again keeps 2026–2030.
+Changed with it, on purpose: group 7's Inputs-tab header check (P1, the sample's period name, was 2027); group 8's snapshots for the samples whose periods are named (P1…, Y1…: 14 files, row 2 only); group 90's chart line and chart-data title (P1); the layout file's version (13) in groups 67, 77, 80, 90 and 103.
+
 ## Deliverable
 - The suite, `package.json`, the GitHub Actions workflow, and a short `tests/README.md` on how to run it and how to update snapshots.
 - Everything passes against the current apps. If a check fails against the current apps, report it rather than weakening the test.

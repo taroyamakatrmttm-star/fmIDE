@@ -68,6 +68,7 @@ $('btnTogglePaste').addEventListener('click', () => openPasteDialog());
 $('btnLoadPasted').addEventListener('click', () => { const text = $('pasteArea').value; closePasteDialog(); tryLoad(text, 'pasted JSON', 'Pasted model'); });
 $('dropZone').addEventListener('keydown', (ev) => { if(ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); $('fileInput').click(); } });
 
+$('cfgPeriodHeaders').addEventListener('change', () => { mapping.cfg.periodHeaders = $('cfgPeriodHeaders').value === 'count' ? 'count' : 'model'; syncPeriodHeaderFields(); saveMapping(); });
 $('cfgStartLabel').addEventListener('change', () => { mapping.cfg.startLabel = $('cfgStartLabel').value; saveMapping(); });
 $('cfgFrequency').addEventListener('change', () => { mapping.cfg.frequency = $('cfgFrequency').value; saveMapping(); });
 $('cfgFallbackFormat').addEventListener('change', () => { mapping.cfg.fallbackFormat = $('cfgFallbackFormat').value; saveMapping(); });

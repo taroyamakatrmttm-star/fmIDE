@@ -10,7 +10,7 @@ The numbers and formulas in this part were checked against the apps on `main` at
 
 | Lesson | What you learn | Came in |
 |---|---|---|
-| [5.1 Your first workbook](#first-workbook) | File → Open ExcelExporter, ⬇ Generate .xlsx, ↻ From fmIDE, ← Back to fmIDE | foundations, [#55](https://github.com/taroyamakatrmttm-star/fmIDE/pull/55), [#96](https://github.com/taroyamakatrmttm-star/fmIDE/pull/96) |
+| [5.1 Your first workbook](#first-workbook) | File → Open ExcelExporter, ⬇ Generate .xlsx, ↻ From fmIDE, ← Back to fmIDE | foundations, [#55](https://github.com/taroyamakatrmttm-star/fmIDE/pull/55), [#96](https://github.com/taroyamakatrmttm-star/fmIDE/pull/96), [#202](https://github.com/taroyamakatrmttm-star/fmIDE/pull/202) |
 | [5.2 Finding your way in ExcelExporter](#exporter-tour) | The File and Layout menus, ⚙ Settings, Help | step 14 ([#81](https://github.com/taroyamakatrmttm-star/fmIDE/pull/81)) |
 | [5.3 Tabs, rows and the Tree View](#tabs-rows) | Moving rows and tabs, label rows, a row's own format, Collapse all | [#44](https://github.com/taroyamakatrmttm-star/fmIDE/pull/44), [#46](https://github.com/taroyamakatrmttm-star/fmIDE/pull/46), [#49](https://github.com/taroyamakatrmttm-star/fmIDE/pull/49), [#98](https://github.com/taroyamakatrmttm-star/fmIDE/pull/98), [#124](https://github.com/taroyamakatrmttm-star/fmIDE/pull/124), [#192](https://github.com/taroyamakatrmttm-star/fmIDE/pull/192) |
 | [5.4 Where the workbook differs from fmIDE](#differences) | The yellow list before you download | step 7 C ([#25](https://github.com/taroyamakatrmttm-star/fmIDE/pull/25)) |
@@ -32,14 +32,14 @@ The numbers and formulas in this part were checked against the apps on `main` at
 > **Goal:** turn an fmIDE model into an Excel workbook with live formulas.
 > **You need:** fmIDE and ExcelExporter. The example model: on *Canvas 1*, over 3 periods, Price `10` × Quantity `30` = Revenue, and Revenue − Costs (`200`) = Profit.
 > **Time:** about 5 minutes.
-> **In the app:** ExcelExporter Help → *What ExcelExporter does* (`what-is-excelexporter`), *Loading a model* (`load-model`) · fmIDE tutorial *From fmIDE to Excel* (`to-excel`)
-> **Came in:** the first version; ← Back to fmIDE [#55](https://github.com/taroyamakatrmttm-star/fmIDE/pull/55); the model arriving from fmIDE [#96](https://github.com/taroyamakatrmttm-star/fmIDE/pull/96)
+> **In the app:** ExcelExporter Help → *What ExcelExporter does* (`what-is-excelexporter`), *Loading a model* (`load-model`), *Period columns and the file name* (`periods-output`) · fmIDE tutorial *From fmIDE to Excel* (`to-excel`)
+> **Came in:** the first version; ← Back to fmIDE [#55](https://github.com/taroyamakatrmttm-star/fmIDE/pull/55); the model arriving from fmIDE [#96](https://github.com/taroyamakatrmttm-star/fmIDE/pull/96); the model's period names as the column headings [#202](https://github.com/taroyamakatrmttm-star/fmIDE/pull/202)
 
 ### Steps
 
 1. In fmIDE, with the model open, choose **File → Open ExcelExporter**. ExcelExporter opens in its own window with the model loaded. Nothing has to be saved first.
 2. Look at the page: the model's name in the dark bar at the top; on the left the **Tabs** panel (one tab, *Canvas 1*, 5 rows); on the right the **Rows** panel.
-3. Press **⚙ Settings** and open **Workbook**. **Start label** is the first period column's heading (`2027` at first) and **Frequency** is annual, quarterly or monthly; the file name is here too (`fmIDE-export`). Close Settings.
+3. Press **⚙ Settings** and open **Workbook**. **Column headings** says what heads each period column: **The model's period names** (at first) or **Count from the start label**. The example's periods still have fmIDE's own names (*Period 1*, *Period 2*, *Period 3*), so the columns are counted from **Start label** (`2027`) with **Frequency** annual, quarterly or monthly. The file name is here too (`fmIDE-export`). Close Settings.
 4. Press **⬇ Generate .xlsx** at the top right. The workbook downloads.
 5. Open it in Excel or LibreOffice.
 
@@ -65,6 +65,7 @@ Each rectangle is one row, and the operators became formulas: change Price in Ex
 - **Other ways to load a model:** **File → Open Model…**, or drop a `.fmide` document, system or workspace file anywhere on the page. **File → Load Sample Model** shows one to try.
 - **The layout is remembered** in this browser for each model, and kept in the `.fmide` document when ExcelExporter was opened from fmIDE ([lesson 5.9](#layouts)).
 - **← Back to fmIDE**, at the top left, goes back to fmIDE. **File → Start Over** empties the page and keeps the layouts.
+- **Name your periods in fmIDE** (2026, 2027, 2028, or FY26, FY27, FY28) and the workbook's columns carry those names on every tab, the Inputs tab and the Dashboard included; Start label and Frequency are then greyed out. **Count from the start label** in ⚙ Settings → Workbook goes back to counting. A layout made before this choice keeps counting if you had typed your own start label or picked another frequency.
 - **Nothing is uploaded:** the workbook is written in your browser, offline.
 
 ---

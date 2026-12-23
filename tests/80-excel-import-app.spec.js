@@ -144,6 +144,11 @@ test('Import builds the model from the sheets ticked and loads it; Generate writ
   await expect(page.locator('#differencesPanel')).toBeHidden();
   const calc = wb.Sheets['Calc'];
   expect(X.findRow(calc, 'Tax').length).toBe(1);
+  // The workbook's own period headings, 2026–2030, head its columns again (they were counted from
+  // the start label, 2027–2031, before the column headings choice, 22 December 2026).
+  const p1 = X.periodOneCol(calc), heads = [];
+  for(let c = p1; calc[X.numToCol(c) + 3]; c++) heads.push(X.text(calc, X.numToCol(c) + 2));
+  expect(heads).toEqual(['2026', '2027', '2028', '2029', '2030']);
 });
 
 test('rows kept as Excel\'s saved values are named in the message', async ({ page }) => {
@@ -235,7 +240,7 @@ test('Save for fmIDE writes the imported model as an fmIDE document carrying its
   expect(fromReport.data.system.canvases.map(c => c.name)).toEqual(['Assets']);
   // Its Excel layout as it is now: a mapping file, sections off, the sheet's title as a label row.
   const layout = fromReport.data.excelLayout;
-  expect([layout.kind, layout.version, layout.cfg.sectionsEnabled]).toEqual(['fmIDE-excel-mapping', 12, false]); // 12 since readable workbooks (13 December 2026); 11 since fmGraph's Free chart on the Dashboard (27 October 2026; 10: a row's own Excel number format code)
+  expect([layout.kind, layout.version, layout.cfg.sectionsEnabled]).toEqual(['fmIDE-excel-mapping', 13, false]); // 13 since the column headings choice (22 December 2026); 12 since readable workbooks (13 December 2026); 11 since fmGraph's Free chart on the Dashboard (27 October 2026; 10: a row's own Excel number format code)
   expect(layout.customRows.filter(r => r.label).map(r => r.label)).toEqual(['Fixed assets']);
   await page.locator('#importReportClose').click();
   await expect(page.locator('#loadStatus .status.ok')).toHaveText('Saved 02-corkscrew.fmide — open it in fmIDE with File → Open…; its Excel layout goes with it.');

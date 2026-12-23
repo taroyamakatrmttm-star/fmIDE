@@ -3,7 +3,7 @@
 // 2026) with a workbook this group first wrote by hand; it now comes from ExcelExporter itself.
 // - The owner's case (group 84's balance sheet and cash flow) and an "On CFF" stack resting
 //   where CFF ends, built in fmGraph with two sliders, exported as a board file and imported in
-//   ExcelExporter: the window lists the chart ("Free · 2027 · 10 pieces · wide"), Use copies it,
+//   ExcelExporter: the window lists the chart ("Free · P1 · 10 pieces · wide"), Use copies it,
 //   Generate writes the stacked-column chart (a hidden filler above and below 0 per piece, four
 //   series per rectangle, one category per grid column, each rectangle once in the key) and its
 //   helper rows. The workbook is kept as tests/output/f3-free-chart-check.xlsx for the owner.
@@ -109,7 +109,7 @@ function workedOut(wb, values){
 }
 // The Free chart's helper block on the Dashboard, read: per piece its figures, as fmGraph's chart(id).
 function helperFigures(d, valueOf, title, counts){
-  const top = Object.keys(d).filter(a => /^N\d+$/.test(a) && String(d[a].v || '') === 'Chart data: ' + title + ' (2027)').map(a => Number(a.slice(1)))[0];
+  const top = Object.keys(d).filter(a => /^N\d+$/.test(a) && String(d[a].v || '') === 'Chart data: ' + title + ' (P1)').map(a => Number(a.slice(1)))[0]; // P1, the model's period name (2027 before the column headings choice, 22 December 2026)
   expect(top, 'the chart data of ' + title).toBeTruthy();
   const head = top + 1;
   expect(d['N' + head].v).toBe('Piece');
@@ -185,7 +185,7 @@ test('the owner\'s case: listed, used and drawn on the Dashboard; the helper row
   const { graph, id, sliders, file } = await fmGraphWith(context, OWNER, [{ name: 'CFO', min: -300, max: 300 }, { name: 'Other', min: -200, max: 200 }]);
   await exporterWith(page, testInfo, file);
   await expect(page.locator('#graphChartList .graph-scn-name')).toHaveText([TITLE]);
-  await expect(page.locator('#graphChartList .graph-scn-what')).toHaveText(['Free · 2027 · 10 pieces · wide']);
+  await expect(page.locator('#graphChartList .graph-scn-what')).toHaveText(['Free · P1 · 10 pieces · wide']); // the model's period name (2027 before the column headings choice, 22 December 2026)
   expect((await leftOut(page)).join(' ')).not.toContain('Free');
   await page.click('#graphUse');
   await expect(genStatus(page)).toContainText('1 chart on the Dashboard');
@@ -259,12 +259,12 @@ test('someone else\'s board file: put right as fmGraph puts it right, names as t
   // ExcelExporter reads the same.
   await exporterWith(page, testInfo, odd);
   await expect(page.locator('#graphChartList .graph-scn-name')).toHaveText(['Odd <b>chart</b>']); // as text
-  await expect(page.locator('#graphChartList .graph-scn-what')).toHaveText(['Free · 2027 · 8 pieces · wide']);
+  await expect(page.locator('#graphChartList .graph-scn-what')).toHaveText(['Free · P1 · 8 pieces · wide']);
   expect(await leftOut(page)).toContain('1 rectangle of the bars and charts left out (not in this model, inside a block, or not readable).');
   await page.click('#graphUse');
   const [download] = await Promise.all([page.waitForEvent('download'), X.menuCommand(page, 'btnExportMapping')]);
   const map = JSON.parse(fs.readFileSync(await download.path(), 'utf8'));
-  expect(map.version).toBe(12);
+  expect(map.version).toBe(13); // 13 since the column headings choice (22 December 2026)
   const c = map.cfg.graph.charts[0];
   expect(c.kind).toBe('free');
   expect(c.pieces).toEqual([
@@ -306,7 +306,7 @@ test('the layout keeps the chart: Export Mapping and Import Mapping give the sam
   const [download] = await Promise.all([page.waitForEvent('download'), X.menuCommand(page, 'btnExportMapping')]);
   const saved = await download.path();
   const map = JSON.parse(fs.readFileSync(saved, 'utf8'));
-  expect(map.version).toBe(12);
+  expect(map.version).toBe(13); // 13 since the column headings choice (22 December 2026)
   expect(map.cfg.graph.charts[0].pieces[3]).toEqual({ name: 'CFO', column: 4, sits: { on: 'end', of: 2 } });
   expect(map.cfg.graph.charts[0].pieces[4]).toEqual({ name: 'CFI', column: 5, sits: { on: 'end', of: 3 }, minus: true });
   expect(map.cfg.graph.charts[0].pieces[6]).toEqual({ name: 'Cash EB', column: 7, sits: { on: 'zero' }, check: 5 });

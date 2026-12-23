@@ -1349,6 +1349,12 @@ body.help-resizing, body.help-resizing *{ user-select:none !important; cursor:ew
       <h2>Workbook</h2>
       <p class="muted-line">This model's workbook: <span id="periodCountLabel">0</span> period columns, from fmIDE's timeline.</p>
       <div class="field-grid">
+        <label class="field" title="Each period column's heading: the period names you gave the model in fmIDE, or a count from the start label. A model whose periods are still Period 1, Period 2… counts from the start label."><span>Column headings</span>
+          <select id="cfgPeriodHeaders">
+            <option value="model">The model's period names</option>
+            <option value="count">Count from the start label</option>
+          </select>
+        </label>
         <label class="field" title="The first period column's label, e.g. 2027"><span>Start label</span><input type="text" id="cfgStartLabel" value="2027"></label>
         <label class="field"><span>Frequency</span>
           <select id="cfgFrequency">
@@ -5025,7 +5031,7 @@ function buildDefaultMapping(m){
   return {
     tabs, rows,
     customRows: [],
-    cfg: { startLabel: '2027', frequency: 'annual', fallbackFormat: '#,##0', fileName: 'fmIDE-export', sectionsEnabled: false, freezePanes: true, negativesInBrackets: false }
+    cfg: { periodHeaders: 'model', startLabel: '2027', frequency: 'annual', fallbackFormat: '#,##0', fileName: 'fmIDE-export', sectionsEnabled: false, freezePanes: true, negativesInBrackets: false }
   };
 }
 
@@ -5427,14 +5433,22 @@ const FILE_FORMATS = {
   // format may carry Excel's own number format code, `style.excelFormat`; v11: a Dashboard chart
   // may be fmGraph's Free chart, `kind: 'free'` with its `pieces` (phase F3); v12: readable
   // workbooks — `cfg.freezePanes` (on unless false), `cfg.negativesInBrackets`, and a row's own
-  // format may be layered over its role's look (`style.layer`).
-  'fmIDE-excel-mapping': { current: 12, label: 'ExcelExporter mapping file' },
+  // format may be layered over its role's look (`style.layer`); v13: `cfg.periodHeaders`, the
+  // columns headed by the model's period names ('model') or counted from the start label ('count').
+  'fmIDE-excel-mapping': { current: 13, label: 'ExcelExporter mapping file' },
   // The person's own Excel style (step 11a): how every cell looks, by role; v2: `shade`, where a
   // value row's look goes ('values' or 'row').
   'fmIDE-excel-style':   { current: 2, label: 'ExcelExporter Excel style file' },
   // The layouts remembered per module (step 11b); v2: a module's block instances' layout, `instance` (step 11d).
   'fmIDE-excel-module-layouts': { current: 2, label: 'ExcelExporter module layouts file' }
 };
+// `cfg.periodHeaders` for a layout saved before mapping file 13: the model's names when its
+// start label is still the untouched default (2027, Annual), else counting as it did.
+function periodHeadersFor(cfg){
+  const start = typeof cfg.startLabel === 'string' ? cfg.startLabel.trim() : (cfg.startLabel === undefined ? '2027' : '');
+  const freq = cfg.frequency === undefined ? 'annual' : cfg.frequency;
+  return start === '2027' && freq === 'annual' ? 'model' : 'count';
+}
 // Kinds that are fmIDE files but not something ExcelExporter reads — say where they belong.
 const OTHER_FMIDE_KINDS = {
   'module': 'an fmIDE module (one canvas). ExcelExporter needs the whole model: in fmIDE use File → Save System or Export Workspace',
@@ -5484,7 +5498,15 @@ const FILE_MIGRATIONS = Object.assign({}, SHARED_FILE_MIGRATIONS, {
     // (`cfg.negativesInBrackets`, off when left out) and layered row formats (`style.layer`); a
     // v11 file has none of the last two, so it reads as it is — its row formats still replace
     // the role's look, as they did.
-    11: (d) => { d.version = 12; return d; } },
+    11: (d) => { d.version = 12; return d; },
+    // v13: `cfg.periodHeaders`. A v12 layout still on the untouched start label (2027, Annual)
+    // takes the model's period names; one whose start label or frequency was changed keeps
+    // counting, so its workbook doesn't change (the owner's choice, "Switch all", 22 December 2026).
+    12: (d) => {
+      if(d.cfg && typeof d.cfg === 'object' && !Array.isArray(d.cfg) && d.cfg.periodHeaders !== 'model' && d.cfg.periodHeaders !== 'count')
+        d.cfg.periodHeaders = periodHeadersFor(d.cfg);
+      d.version = 13; return d;
+    } },
   // v2: `shade`. A v1 style shaded whole rows, so it keeps doing so.
   'fmIDE-excel-style': { 1: (d) => { d.shade = 'row'; d.version = 2; return d; } },
   'fmIDE-excel-module-layouts': { 1: (d) => { d.version = 2; return d; } }
@@ -5633,6 +5655,9 @@ function reconcileMapping(){
   // Mapping file 12: frozen panes on unless turned off; negatives in brackets off unless on.
   if(typeof mapping.cfg.freezePanes !== 'boolean') mapping.cfg.freezePanes = true;
   if(typeof mapping.cfg.negativesInBrackets !== 'boolean') mapping.cfg.negativesInBrackets = false;
+  // Mapping file 13: a layout without `periodHeaders` (kept in this browser before it) is read as
+  // the 12 → 13 step reads a file.
+  if(mapping.cfg.periodHeaders !== 'model' && mapping.cfg.periodHeaders !== 'count') mapping.cfg.periodHeaders = periodHeadersFor(mapping.cfg);
   const existingIds = new Set(mapping.rows.map(r => r.id));
   // Every canvas has a tab of its own, as a new layout gives it (buildDefaultMapping): a
   // canvas added in fmIDE after this layout was saved gets one now, at the end, named after
@@ -8269,8 +8294,10 @@ function renderAll(){
   $('afterLoad').classList.remove('hidden');
   syncPageState();
   $('periodCountLabel').textContent = model.periods.length;
+  $('cfgPeriodHeaders').value = mapping.cfg.periodHeaders === 'count' ? 'count' : 'model';
   $('cfgStartLabel').value = mapping.cfg.startLabel;
   $('cfgFrequency').value = mapping.cfg.frequency;
+  syncPeriodHeaderFields();
   $('cfgFallbackFormat').value = mapping.cfg.fallbackFormat;
   $('cfgFileName').value = mapping.cfg.fileName;
   $('cfgFreezePanes').checked = mapping.cfg.freezePanes !== false;
@@ -9740,7 +9767,11 @@ function handleTreeRowClick(ev, flatIndex){
 // ============================================================
 // Workbook generation
 // ============================================================
+// Each period column's heading. The model's own period names (`cfg.periodHeaders` 'model',
+// mapping file 13), else a count from Settings' start label and frequency.
 function periodLabels(){
+  const own = modelPeriodNames();
+  if(own) return own;
   const n = model.periods.length;
   const labels = [];
   const start = mapping.cfg.startLabel.trim();
@@ -9756,6 +9787,26 @@ function periodLabels(){
     }
   }
   return labels;
+}
+
+// The model's period names as headings, or null to count from the start label: when the
+// layout counts (`cfg.periodHeaders` 'count'), or when the names are still fmIDE's own
+// "Period 1", "Period 2"… (a model nobody named keeps the headings it always had). A name is
+// file text: a string or a number only, spaces folded, cut to PERIOD_HEADER_MAX; an empty one
+// is "Period n". The workbook writer escapes it.
+const PERIOD_HEADER_MAX = 60;
+function modelPeriodNames(){
+  if(!mapping || !mapping.cfg || mapping.cfg.periodHeaders !== 'model' || !model) return null;
+  const names = model.periods.map(p => (typeof p === 'string' || (typeof p === 'number' && isFinite(p)) ? String(p) : '')
+    .replace(/\s+/g, ' ').trim().slice(0, PERIOD_HEADER_MAX));
+  if(names.every((s, i) => s === '' || s === 'Period ' + (i + 1))) return null;
+  return names.map((s, i) => s || 'Period ' + (i + 1));
+}
+// Settings: Start label and Frequency are off while the model's names are the headings.
+function syncPeriodHeaderFields(){
+  const own = !!modelPeriodNames();
+  $('cfgStartLabel').disabled = own;
+  $('cfgFrequency').disabled = own;
 }
 
 function buildCtx(){
@@ -11529,10 +11580,11 @@ const EXCEL_HELP_TOPICS = [
       { see: ['remembered'] },
     ] },
   { id: 'periods-output', group: 'layout', title: 'Period columns and the file name',
-    keywords: 'period columns header label year quarter month frequency file name number format freeze panes frozen brackets negatives label column width',
+    keywords: 'period columns column headings period names header label year quarter month frequency file name number format freeze panes frozen brackets negatives label column width',
     summary: 'How the period columns are labelled, the fallback number format, frozen panes, brackets and the file name.',
     body: [
-      { p: 'Each period of fmIDE\'s timeline becomes a column. ⚙ Settings → Workbook only decides how the columns are labelled: the first label (for example 2027) and the frequency (annual, quarterly or monthly).' },
+      { p: 'Each period of fmIDE\'s timeline becomes a column. ⚙ Settings → Workbook → Column headings decides what heads them: The model\'s period names (the names you gave the periods in fmIDE, such as 2026, 2027…) or Count from the start label (the first label, for example 2027, and the frequency: annual, quarterly or monthly).' },
+      { p: 'A model whose periods are still fmIDE\'s own Period 1, Period 2… counts from the start label either way. While the model\'s names head the columns, Start label and Frequency are greyed out.' },
       { p: 'The fallback number format is used for cells whose rectangle has no number format of its own.' },
       { p: 'The output file name is the name of the downloaded workbook.' },
       { p: 'Freeze headings and labels (on unless you turn it off) keeps each tab\'s title, column headings and Period # rows, and its label columns, in view while you scroll, as Excel\'s View → Freeze Panes does.' },
@@ -11854,6 +11906,20 @@ const EXCEL_HELP_TOPICS = [
 // ExcelExporter has no command list, so texts name buttons in words. Test group 43 checks it.
 // **A change people will notice adds its entry here in the same pull request.**
 const EXCEL_WHATS_NEW = [
+  { id: 'period-names', date: '2026-12-22', title: 'Your period names head the columns',
+    summary: 'The workbook\'s period columns now carry the names you gave the periods in fmIDE, such as 2026, 2027…, instead of a count from 2027.',
+    what: [
+      'A model whose periods are named 2026, 2027, 2028, 2029 in fmIDE now gets columns headed 2026–2029 on every tab: the model\'s tabs, the Inputs tab, the Sensitivity tabs and the Dashboard\'s charts. Before, they were counted from the start label, 2027–2030.',
+      '⚙ Settings → Workbook → Column headings chooses: The model\'s period names, or Count from the start label, as before.',
+      'A model whose periods are still Period 1, Period 2… keeps counting from the start label, so its workbook looks as it did. A layout where you typed your own start label or chose another frequency keeps counting too.',
+      'A workbook you import with File → Import Excel model… keeps its own headings (FY24, FY25…) when you generate it again.',
+    ],
+    why: 'fmGraph and the showcase viewer already show your period names: now the workbook says the same years as the model.',
+    how: [
+      'Name your periods in fmIDE, open ExcelExporter and press ⬇ Generate .xlsx.',
+      'To count from a label instead, open ⚙ Settings → Workbook and choose Count from the start label.',
+    ],
+    see: ['periods-output'] },
   { id: 'video-links', date: '2026-12-13', title: 'Watch the video: the course, linked from Help',
     summary: 'Help topics now link the short videos of the course\'s ExcelExporter section on YouTube that teach them.',
     what: [
@@ -18193,6 +18259,7 @@ $('btnTogglePaste').addEventListener('click', () => openPasteDialog());
 $('btnLoadPasted').addEventListener('click', () => { const text = $('pasteArea').value; closePasteDialog(); tryLoad(text, 'pasted JSON', 'Pasted model'); });
 $('dropZone').addEventListener('keydown', (ev) => { if(ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); $('fileInput').click(); } });
 
+$('cfgPeriodHeaders').addEventListener('change', () => { mapping.cfg.periodHeaders = $('cfgPeriodHeaders').value === 'count' ? 'count' : 'model'; syncPeriodHeaderFields(); saveMapping(); });
 $('cfgStartLabel').addEventListener('change', () => { mapping.cfg.startLabel = $('cfgStartLabel').value; saveMapping(); });
 $('cfgFrequency').addEventListener('change', () => { mapping.cfg.frequency = $('cfgFrequency').value; saveMapping(); });
 $('cfgFallbackFormat').addEventListener('change', () => { mapping.cfg.fallbackFormat = $('cfgFallbackFormat').value; saveMapping(); });
