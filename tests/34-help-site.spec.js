@@ -21,6 +21,9 @@ const { buildHelp, loadHelpSources, commandPlaces, HelpError, HELP_POLICY } = re
 const { expect } = base;
 
 const SRC = loadHelpSources();
+// A video of the course (step 10 H4c; decision 8: links opening YouTube, never embedded): the only
+// other site a help page links besides CC BY 4.0's text, and only by an 11-character id.
+const YOUTUBE = /^https:\/\/(www\.youtube\.com\/watch\?v=|youtu\.be\/)[A-Za-z0-9_-]{11}$/;
 const clone = (x) => JSON.parse(JSON.stringify(x));
 // The sources with the command list (a Map) kept.
 const sources = (change) => { const s = { fmide: clone(SRC.fmide), excel: clone(SRC.excel), commands: SRC.commands, ribbon: SRC.ribbon }; if(change) change(s); return s; };
@@ -181,10 +184,12 @@ test.describe('the pages', () => {
 
   test('every link on every help page leads somewhere', async ({ page }) => {
     const seen = new Map();
+    let videos = 0;
     for(const p of helpPages()){
       const html = fs.readFileSync(path.join(site.dir, ...(p.endsWith('/') ? p + 'index.html' : p + '.html').split('/')), 'utf8');
       for(const [, href] of html.matchAll(/(?:href|src)="([^"]*)"/g)){
         if(href.startsWith('#')) continue;
+        if(YOUTUBE.test(href)){ videos++; continue; } // the course's videos (H4c), opened on YouTube
         if(/^https:/.test(href)){ expect(href, p).toBe('https://creativecommons.org/licenses/by/4.0/'); continue; }
         const url = new URL(href, site.origin + p).href.replace(/#.*$/, '');
         if(!seen.has(url)) seen.set(url, (await page.request.get(url)).status());
@@ -192,6 +197,7 @@ test.describe('the pages', () => {
       }
     }
     expect(seen.size).toBeGreaterThan(60);
+    expect(videos).toBeGreaterThan(0);
   });
 });
 
@@ -303,7 +309,7 @@ test.describe('text from the help files', () => {
     const { files } = buildHelp(src);
     const dir = testInfo.outputPath('help-evil');
     // (H5c added the What's new pages: whats-new/, and ExcelExporter's one folder deeper.)
-    const allowed = /^(\.\/|(\.\.\/)+|#[a-z0-9-]+|\.\/#[a-z0-9-]+|[a-z0-9-]+|(\.\.\/)*excel\/|tutorials\/[a-z0-9-]+|whats-new\/|\.\.\/[a-z0-9-]+|(\.\.\/)*(style|help)\.css|(\.\.\/)*icons\/icon\.svg|(\.\.\/)*LICENSE(-CC-BY-4\.0)?\.txt|(\.\.\/)+ExcelExporter(-LICENSE\.txt)?|https:\/\/creativecommons\.org\/licenses\/by\/4\.0\/)$/;
+    const allowed = /^(\.\/|(\.\.\/)+|#[a-z0-9-]+|\.\/#[a-z0-9-]+|[a-z0-9-]+|(\.\.\/)*excel\/|tutorials\/[a-z0-9-]+|whats-new\/|\.\.\/[a-z0-9-]+|(\.\.\/)*(style|help)\.css|(\.\.\/)*icons\/icon\.svg|(\.\.\/)*LICENSE(-CC-BY-4\.0)?\.txt|(\.\.\/)+ExcelExporter(-LICENSE\.txt)?|https:\/\/creativecommons\.org\/licenses\/by\/4\.0\/|https:\/\/(www\.youtube\.com\/watch\?v=|youtu\.be\/)[A-Za-z0-9_-]{11})$/;
     for(const [name, data] of files){
       if(!name.endsWith('.html')) continue;
       const html = data.toString('utf8');
