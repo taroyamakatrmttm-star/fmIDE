@@ -436,6 +436,28 @@ test('fmIDE carries today\'s viewer: its packed page unpacks to apps/fmViewer.ht
   expect(zlib.inflateRawSync(Buffer.from(m[1], 'base64')).equals(fs.readFileSync(VIEWER))).toBe(true);
 });
 
+// A checkout or editor that writes CRLF line ends must build the same apps, the packed viewer
+// included: git turns CRLF back into LF in a committed app, never inside the pack (21 December
+// 2026: main's apps/fmIDE.html carried the Help panel's lines with CRLF, built so on one computer).
+test('sources with CRLF line ends build the same apps, byte for byte', ({}, testInfo) => {
+  const { execFileSync } = require('child_process');
+  const dir = testInfo.outputPath('crlf');
+  for(const part of ['src', 'tools', 'apps']) fs.cpSync(path.join(ROOT, part), path.join(dir, part), { recursive: true });
+  fs.copyFileSync(path.join(ROOT, 'package.json'), path.join(dir, 'package.json'));
+  let changed = 0;
+  (function crlf(d){
+    for(const e of fs.readdirSync(d, { withFileTypes: true })){
+      const p = path.join(d, e.name);
+      if(e.isDirectory()) crlf(p);
+      else if(/\.(js|css|html)$/.test(e.name)){ fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace(/\r?\n/g, '\r\n')); changed++; }
+    }
+  })(path.join(dir, 'src'));
+  expect(changed).toBeGreaterThan(100);
+  // --check builds every app in memory and exits 1 when one differs from apps/.
+  const out = execFileSync(process.execPath, [path.join(dir, 'tools', 'build.js'), '--check'], { cwd: dir, encoding: 'utf8' });
+  expect(out.match(/up to date/g)).toHaveLength(4);
+});
+
 test('a document dropped on fmShowcase that keeps its showcase opens as its viewer would', async ({ page }, testInfo) => {
   const doc = readFixture('viewer', 'every-widget.fmide');
   doc.version = 14;

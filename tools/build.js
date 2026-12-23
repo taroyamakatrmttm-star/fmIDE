@@ -106,10 +106,14 @@ function fail(msg){
 // While appSources runs: every source file the app being built takes in.
 let piecesRead = null;
 
+// Every source is read with its lines ending in LF, as git keeps them: a checkout or an editor
+// that writes CRLF must build the same apps. Git turns CRLF back into LF in a committed app,
+// but not inside the packed viewer, which then differed on every other computer (found
+// 21 December 2026: the pack in apps/fmIDE.html held the Help panel's lines with CRLF).
 function readPiece(file){
   if(piecesRead) piecesRead.add(file);
   if(!fs.existsSync(file) || !fs.statSync(file).isFile()) fail('missing file ' + path.relative(ROOT, file));
-  const text = fs.readFileSync(file, 'utf8');
+  const text = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
   if(text !== '' && !text.endsWith('\n')) fail(path.relative(ROOT, file) + ' must end with a newline');
   return text;
 }
